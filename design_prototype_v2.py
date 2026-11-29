@@ -290,6 +290,32 @@ st.markdown(
         overflow-wrap: anywhere !important;
     }
 
+    /* Keep helper text and option descriptions comfortably inside their response cells. */
+    div[data-testid="stColumn"] div[data-testid="stCaptionContainer"],
+    div[data-testid="stColumn"] div[data-testid="stAlert"] {
+        box-sizing: border-box !important;
+        width: auto !important;
+        max-width: calc(100% - 1.4rem) !important;
+        margin: .3rem .7rem !important;
+        padding: .35rem .55rem !important;
+        overflow-wrap: anywhere !important;
+        white-space: normal !important;
+    }
+    div[data-testid="stColumn"] div[data-testid="stCaptionContainer"] p,
+    div[data-testid="stColumn"] div[data-testid="stAlert"] p {
+        margin: 0 !important;
+        text-align: left !important;
+        overflow-wrap: anywhere !important;
+        white-space: normal !important;
+    }
+    .choice-description {
+        text-align-last: left !important;
+        padding-inline: .15rem !important;
+    }
+    div[data-testid="stRadio"] label p {
+        text-align-last: left !important;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
