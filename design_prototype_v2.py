@@ -22,24 +22,40 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    :root { --ink: #17212b; --muted: #52606d; --line: #aeb8ad; --green: #365d4a; --pale: #f6f4df; --assessment: #f2edd0; }
+    :root { --ink: #17212b; --muted: #52606d; --line: #82998a; --green: #245f49; --pale: #f3f5dc; --assessment: #f7f1c9; }
     .stApp { background: #ffffff; color: var(--ink); }
     .block-container { max-width: 1500px; padding-top: 2rem; padding-bottom: 4rem; }
     h1, h2, h3 { color: var(--green); letter-spacing: -0.02em; }
-    h1 { font-size: 2rem; margin-bottom: .35rem; }
+    .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: var(--green); font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
     .notice { background: #eef4f7; border-left: 5px solid #2b617c; padding: .9rem 1rem; margin: 0 0 1.7rem; color: #1f3441; }
     .section-table { margin-top: 2rem; }
-    .section-title { background: var(--green); color: white; font-weight: 700; padding: .72rem .8rem; border: 1px solid var(--green); }
-    .column-head { background: var(--pale); color: var(--green); font-weight: 700; padding: .62rem .8rem; border: 1px solid var(--line); border-top: 0; }
+    html, body, [data-testid="stAppViewContainer"] { scroll-padding-top: 4.5rem; }
+    #section-01, #section-02 { scroll-margin-top: 4.5rem; }
+    .section-title { box-sizing: border-box; width: 100%; min-height: 2.8rem; display: flex; align-items: center; justify-content: center !important; background: var(--green); color: white; font-weight: 700; font-size: 14pt !important; line-height: 1.25; padding: .65rem .8rem; text-align: center !important; overflow-wrap: anywhere; }
+    .section-title span, .column-head span, .sn span { display: block; width: 100%; text-align: center !important; }
+    .column-head { box-sizing: border-box; width: 100%; background: var(--pale); color: var(--green); font-weight: 700; font-size: 12pt !important; min-height: 2.45rem; padding: .62rem .8rem; display: flex; align-items: center; justify-content: center !important; text-align: center !important; }
     .column-head p, .section-title p { margin: 0; }
-    .prompt { padding: .45rem .7rem .75rem 0; line-height: 1.45; color: var(--ink); }
-    .sn { font-weight: 700; color: var(--green); padding-top: .45rem; }
-    .row-rule { border-bottom: 1px solid var(--line); margin: 0 0 .45rem; }
+    .prompt, .assessment, .ratio-label, .stMarkdown, .stCaption { font-size: 12pt; }
+    .prompt { padding: .45rem .7rem; line-height: 1.45; color: var(--ink); }
+    .sn { box-sizing: border-box; width: 100%; min-height: 3rem; display: flex; align-items: center; justify-content: center !important; font-weight: 700; color: var(--green); padding: .45rem .35rem; text-align: center !important; font-size: 12pt !important; }
+    .row-rule { display: none; }
     .assessment { background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; }
-    .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; }
-    .ratio-label { font-weight: 700; color: var(--green); padding-top: .65rem; }
+    .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; font-size: 12pt; }
+    .ratio-label { font-weight: 700; color: var(--green); padding: .65rem .7rem; }
+    /* Streamlit columns form the table cells. Remove their built-in gutters and close every cell edge. */
+    div[data-testid="stHorizontalBlock"] { --column-gap: 0rem !important; gap: 0rem !important; column-gap: 0rem !important; row-gap: 0rem !important; }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { box-sizing: border-box; border: 1px solid var(--line) !important; border-radius: 0 !important; min-width: 0; margin: 0 !important; padding: 0 !important; }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:not(:last-child) { border-right: 0 !important; }
+    div[data-testid="stColumn"] > div { min-width: 0; }
+    div[data-testid="stTextArea"] textarea, div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] input, div[data-testid="stRadio"] label p, div[data-testid="stRadio"] label span { font-size: 12pt !important; }
+    div[data-testid="stRadio"] { padding: .35rem .7rem; }
     div[data-testid="stSidebar"] { background: #f7f9fa; }
     div[data-testid="stSidebar"] a { color: var(--green); text-decoration: none; }
+    @media (max-width: 900px) {
+        .block-container { padding-left: .75rem; padding-right: .75rem; }
+        div[data-testid="stHorizontalBlock"] { flex-direction: column !important; align-items: stretch !important; }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; border: 1px solid var(--line) !important; border-radius: 0 !important; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -47,22 +63,21 @@ st.markdown(
 
 
 def table_header(anchor: str, number: str, heading: str) -> None:
-    st.markdown(f'<div id="{anchor}" class="section-table"></div>', unsafe_allow_html=True)
-    section_number, section_heading = st.columns([0.08, 0.92], gap="small")
+    section_number, section_heading = st.columns([0.10, 0.90], gap=None, border=True)
     with section_number:
-        st.markdown(f'<div class="section-title">{number}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div id="{anchor}" class="section-title"><span>{number}</span></div>', unsafe_allow_html=True)
     with section_heading:
-        st.markdown(f'<div class="section-title">{heading}</div>', unsafe_allow_html=True)
-    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+        st.markdown(f'<div class="section-title"><span>{heading}</span></div>', unsafe_allow_html=True)
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     for column, label in zip((left, middle, right), ("S/N", "WHAT TO NOTE", "MATERIAL INFORMATION")):
         with column:
-            st.markdown(f'<div class="column-head">{label}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="column-head"><span>{label}</span></div>', unsafe_allow_html=True)
 
 
 def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None:
-    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with left:
-        st.markdown(f'<div class="sn">{number}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
         st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
     with right:
@@ -71,9 +86,9 @@ def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None
 
 
 def choice_row(number: str, prompt: str, label: str, options: list[str]) -> str | None:
-    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with left:
-        st.markdown(f'<div class="sn">{number}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
         st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
     with right:
@@ -84,11 +99,11 @@ def choice_row(number: str, prompt: str, label: str, options: list[str]) -> str 
 
 def assessment_block(instruction: str, key: str) -> None:
     st.markdown(f'<div class="assessment"><div class="assessment-title">ASSESSMENT</div>{instruction}</div>', unsafe_allow_html=True)
-    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with right:
         st.text_area("Assessment narrative", height=130, label_visibility="collapsed", key=f"{key}.assessment")
     st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
-    ratio_left, ratio_middle, ratio_right = st.columns([0.08, 0.42, 0.50], gap="small")
+    ratio_left, ratio_middle, ratio_right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with ratio_middle:
         st.markdown('<div class="ratio-label">RATIO (If applicable)</div>', unsafe_allow_html=True)
     with ratio_right:
@@ -105,7 +120,7 @@ with st.sidebar:
     st.caption("Selecting a link scrolls to that section on this page.")
 
 
-st.title("Data Privacy Impact Assessment")
+st.markdown('<h1 class="page-title">Data Privacy Impact Assessment</h1>', unsafe_allow_html=True)
 st.markdown(
     '<div class="notice"><strong>Training prototype.</strong> This is a layout pilot, not an official NDPC form, filing, approval, or legal advice. It does not save or submit responses.</div>',
     unsafe_allow_html=True,
@@ -145,7 +160,7 @@ transfer_answer = choice_row("", "Will this processing involve sending data to o
 if transfer_answer in {"Yes", "Unknown"}:
     text_row("", "If data is transferred, what legal justification exists (e.g. contractual safeguard)?", "Transfer legal justification", height=100)
 elif transfer_answer == "No":
-    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with middle:
         st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
     with right:
@@ -153,7 +168,7 @@ elif transfer_answer == "No":
         st.text_area("Not applicable rationale", height=90, label_visibility="collapsed", key="Transfer legal justification rationale")
     st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 else:
-    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with middle:
         st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
     with right:
@@ -163,7 +178,7 @@ else:
 text_row("", "Considering the processing method and data types, what are the potential risks to data subjects (e.g. unauthorised access, discrimination)?", "Potential risks", height=130)
 text_row("", "What specific types of data will be processed (e.g., names, email addresses, financial data)?", "Specific data types")
 
-left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
 with middle:
     st.markdown('<div class="prompt">How many people will be affected by this data processing (estimated number)?</div>', unsafe_allow_html=True)
 with right:
