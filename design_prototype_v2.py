@@ -8,6 +8,8 @@ not save, score, export, file, approve, or provide legal advice.
 """
 from __future__ import annotations
 
+from html import escape
+
 import streamlit as st
 
 
@@ -55,6 +57,10 @@ st.markdown(
     div[data-testid="stRadio"] label:last-child { margin-bottom: 0 !important; }
     div[data-testid="stRadio"] label p { min-width: 0; margin: 0 !important; overflow-wrap: anywhere; white-space: normal !important; text-align: justify; text-justify: inter-word; }
     div[data-testid="stRadio"] input[type="radio"] { accent-color: var(--green) !important; }
+    .choice-descriptions { margin: .2rem 0 .1rem; color: var(--ink); font-size: 12pt; line-height: 1.45; }
+    .choice-description { margin: 0 0 .9rem; overflow-wrap: anywhere; text-align: justify; text-justify: inter-word; }
+    .choice-description:last-child { margin-bottom: 0; }
+    .choice-description strong { color: var(--green); }
     section[data-testid="stSidebar"], div[data-testid="stSidebar"] { background: #f7f9fa; }
     .dpia-sidebar-title { margin: 0 0 .2rem; color: var(--green); font-size: 1.35rem; line-height: 1.15; }
     .dpia-sidebar-description { margin: 0 0 1rem; color: var(--muted); font-size: .86rem; line-height: 1.4; }
@@ -171,14 +177,46 @@ def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> N
     st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
-def choice_row(number: str, prompt: str, label: str, options: list[str], *, horizontal: bool = True) -> str | None:
+def choice_row(
+    number: str,
+    prompt: str,
+    label: str,
+    options: list[str],
+    *,
+    horizontal: bool = True,
+    option_labels: list[str] | None = None,
+) -> str | None:
     left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
         st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
     with right:
-        value = st.radio(label, options, index=None, horizontal=horizontal, label_visibility="collapsed", key=label)
+        if option_labels is None:
+            value = st.radio(label, options, index=None, horizontal=horizontal, label_visibility="collapsed", key=label)
+        else:
+            if len(option_labels) != len(options):
+                raise ValueError("option_labels must match options")
+            visible_labels = dict(zip(options, option_labels))
+            value = st.radio(
+                label,
+                options,
+                index=None,
+                horizontal=horizontal,
+                format_func=lambda option: visible_labels[option],
+                label_visibility="collapsed",
+                key=label,
+            )
+            descriptions = []
+            for option, option_label in zip(options, option_labels):
+                description = option.removeprefix(option_label).lstrip()
+                descriptions.append(
+                    f'<div class="choice-description" role="listitem"><strong>{escape(option_label)}</strong>{escape(description)}</div>'
+                )
+            st.markdown(
+                f'<div class="choice-descriptions" role="list" aria-label="{escape(label)} descriptions">{"".join(descriptions)}</div>',
+                unsafe_allow_html=True,
+            )
     st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
     return value
 
@@ -419,10 +457,11 @@ choice_row(
     "Choose the fact that approximates to your assessment of risk<br><br>NOTE: Under NDP Act-GAID Ultimate or decisive credential means any information such as a password or a token. Once provided, it completes a transaction such as opening an email account, access to bank account or access to secure records.",
     "Degree of risk",
     [
-        "**REMOTE** – because personally identifiable information is: lawfully in the public domain/it is limited to nominal contact information (name, phone number and email address)/contains no sensitive personal data/adequate measures have been put in place to guarantee its Confidentiality, Integrity and Availability and it contains no decisive or ultimate credential for authenticating valuable transactions. Mark here if this is your choice",
-        "**POSSIBLE** - it contains decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through extra-ordinary measures. Extra-Ordinary measures are measures that are beyond the state of the art or contained in directives given under public interest to address a clear and present danger or measures given under vital interest of a data subject or a third party. Mark here if this is your choice:",
-        "**PROBABLE** - because it involves covert or over access to personally identifiable information. May or may not contain decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through simple or complex measures. Simple or complex measures are measures that are available through existing software or through directives that are issued under a routine legal obligation. Mark here if this is your choice:",
+        "REMOTE – because personally identifiable information is: lawfully in the public domain/it is limited to nominal contact information (name, phone number and email address)/contains no sensitive personal data/adequate measures have been put in place to guarantee its Confidentiality, Integrity and Availability and it contains no decisive or ultimate credential for authenticating valuable transactions. Mark here if this is your choice",
+        "POSSIBLE - it contains decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through extra-ordinary measures. Extra-Ordinary measures are measures that are beyond the state of the art or contained in directives given under public interest to address a clear and present danger or measures given under vital interest of a data subject or a third party. Mark here if this is your choice:",
+        "PROBABLE - because it involves covert or over access to personally identifiable information. May or may not contain decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through simple or complex measures. Simple or complex measures are measures that are available through existing software or through directives that are issued under a routine legal obligation. Mark here if this is your choice:",
     ],
+    option_labels=["REMOTE", "POSSIBLE", "PROBABLE"],
     horizontal=False,
 )
 text_row("", "Give succinct and cogent reasons for your choice:", "Degree of risk reasons", height=130)
@@ -432,10 +471,11 @@ choice_row(
     "Choose the fact that approximates to your assessment of harm to data subjects.",
     "Severity of harm",
     [
-        "**MARGINAL OR LOW** – because the data processing does not involve sensitive personal data. The processing may not create any avenue through which the data subject may lose his or her life or livelihoods. Mark here if this is your choice:",
-        "**SIGNIFICANT OR MODERATE** – because the data processing involves sensitive personal data or the processing may create avenue through which the data subject may lose some marginal fraction of his or her valuables. Mark here if this is your choice:",
-        "**GRAVE OR EXTREME OR ENORMOUS** - because the data processing involves sensitive personal data, ultimate or decisive credentials. The processing may create an avenue through which the data subject may lose her life, all or substantial part of his or her livelihood. Mark here if this is your choice:",
+        "MARGINAL OR LOW – because the data processing does not involve sensitive personal data. The processing may not create any avenue through which the data subject may lose his or her life or livelihoods. Mark here if this is your choice:",
+        "SIGNIFICANT OR MODERATE – because the data processing involves sensitive personal data or the processing may create avenue through which the data subject may lose some marginal fraction of his or her valuables. Mark here if this is your choice:",
+        "GRAVE OR EXTREME OR ENORMOUS - because the data processing involves sensitive personal data, ultimate or decisive credentials. The processing may create an avenue through which the data subject may lose her life, all or substantial part of her livelihood. Mark here if this is your choice:",
     ],
+    option_labels=["MARGINAL OR LOW", "SIGNIFICANT OR MODERATE", "GRAVE OR EXTREME OR ENORMOUS"],
     horizontal=False,
 )
 text_row("", "Give succinct and cogent reasons for your choice:", "Severity of harm reasons", height=130)
@@ -623,6 +663,7 @@ choice_row(
         "MODIFY DATA PROCESSING: Data Processing may be carried out subject to fundamental modifications as recommended in the DPIA. This assessment particularly takes into account the concrete evidence of necessity and proportionality of the processing and the high degree of enjoyment of data subject rights. Any derogation falls within the scope permitted under the 1999 Constitution of the Federal Republic of Nigeria or there are no derogations because the data subjects may reasonably expect that their personal data may be processed under the lawful basis recognised by the NDP Act. Mark here if this is your choice:",
         "STOP DATA PROCESSING: Data Processing should be stopped on the ground that the general nature of the processing appears to be unnecessary and disproportionate. The derogations may fall outside the scope permitted under 1999 Constitution of the Federal Republic of Nigeria. This assessment also takes into consideration other less intrusive methods of data processing, inherent risks and disparate outcomes of the processing. Mark here if this is your choice:",
     ],
+    option_labels=["GO AHEAD", "MODIFY DATA PROCESSING", "STOP DATA PROCESSING"],
     horizontal=False,
 )
 choice_row(
