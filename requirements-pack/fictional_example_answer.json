@@ -1,0 +1,150 @@
+{
+  "metadata": {
+    "draft_id": "fictional-training-example-001",
+    "template": "GAID 2025 Schedule 4 DPIA template",
+    "source_version": {
+      "act": "NDP Act 2023 s.28",
+      "gaid": "GAID 2025 Art.28 / Schedule 4",
+      "schedule_4_pages": "printed pp. 82-100"
+    }
+  },
+  "status": "training_draft",
+  "answers": {
+    "01.01": {
+      "map_id": "01.01",
+      "value": "Fictional classroom scenario only: a training exercise for a small appointment list.",
+      "answered": true,
+      "evidence_refs": [
+        "Fictional exercise brief"
+      ],
+      "manual_review": true,
+      "manual_review_reason": "Training example only."
+    }
+  },
+  "section_assessments": {
+    "01": {
+      "adequacy_narrative": "Fictional example; not an assessment outcome.",
+      "ratio": 5
+    }
+  },
+  "vulnerabilities": {
+    "degree_of_risk": null,
+    "degree_of_risk_reasons": "No selection made in fictional example.",
+    "severity_of_harm": null,
+    "severity_of_harm_reasons": "No selection made in fictional example."
+  },
+  "mitigations": [
+    {
+      "risk": "Unauthorised access in fictional scenario",
+      "measure": "Illustrative access restriction only",
+      "residual_problem_response": "Escalate to human reviewer",
+      "evidence_refs": [
+        "Fictional exercise brief"
+      ]
+    }
+  ],
+  "final_assessment": null,
+  "review": {
+    "frequency": null,
+    "rationale": "Not applicable to fictional example."
+  },
+  "unanswered_map_ids": [
+    "01.ASSESSMENT",
+    "01.RATIO",
+    "02.01",
+    "02.02",
+    "02.03",
+    "02.04",
+    "02.05",
+    "02.06",
+    "02.07",
+    "02.08",
+    "02.09",
+    "02.10",
+    "02.11",
+    "02.ASSESSMENT",
+    "02.RATIO",
+    "03.01",
+    "03.02",
+    "03.ASSESSMENT",
+    "03.RATIO",
+    "04.01",
+    "04.02",
+    "04.03",
+    "04.04",
+    "04.05",
+    "04.06",
+    "04.ASSESSMENT",
+    "04.RATIO",
+    "05.01",
+    "05.02",
+    "05.ASSESSMENT",
+    "05.RATIO",
+    "06.01",
+    "06.02",
+    "06.03",
+    "06.04",
+    "06.05",
+    "06.ASSESSMENT",
+    "06.RATIO",
+    "06.HARM.GRAVE",
+    "06.HARM.MARGINAL",
+    "06.HARM.REASONS",
+    "06.HARM.SIGNIFICANT",
+    "06.RISK.POSSIBLE",
+    "06.RISK.PROBABLE",
+    "06.RISK.REASONS",
+    "06.RISK.REMOTE",
+    "07.01",
+    "07.02",
+    "07.03",
+    "07.ASSESSMENT",
+    "07.RATIO",
+    "08.01",
+    "08.02",
+    "08.03",
+    "08.04",
+    "08.05",
+    "08.06",
+    "08.07",
+    "08.08",
+    "08.09",
+    "08.10",
+    "08.11",
+    "08.12",
+    "08.13",
+    "08.ASSESSMENT",
+    "08.RATIO",
+    "09.01",
+    "09.02",
+    "09.03",
+    "09.04",
+    "09.ASSESSMENT",
+    "09.RATIO",
+    "10.01",
+    "10.02",
+    "10.03",
+    "10.04",
+    "10.05",
+    "10.ASSESSMENT",
+    "10.RATIO",
+    "10.FINAL.GO_AHEAD",
+    "10.FINAL.MODIFY",
+    "10.FINAL.STOP",
+    "10.REVIEW.2_TIMES_IN_A_YEAR",
+    "10.REVIEW.ANNUALLY",
+    "10.REVIEW.BI_MONTHLY",
+    "10.REVIEW.MONTHLY",
+    "10.REVIEW.ONCE_IN_2_YEARS",
+    "10.REVIEW.ONCE_IN_THE_LIFECYCLE_OF_THE_DATA_PROCESSING",
+    "10.REVIEW.QUARTERLY",
+    "10.REVIEW.REASONS"
+  ],
+  "manual_review": [
+    {
+      "map_id": "01.01",
+      "reason": "Fictional training object; not a completed DPIA.",
+      "resolved": false
+    }
+  ]
+}
