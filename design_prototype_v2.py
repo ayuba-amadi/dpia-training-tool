@@ -259,6 +259,15 @@ st.markdown(
        clipping the vertical padding at the top and bottom of its table cell. */
     .prompt { padding: 0 .75rem !important; }
 
+
+    /* Keep one line of internal space in custom prompt/choice cells. Streamlit's
+       markdown wrapper omits this custom HTML padding from its measured height. */
+    .prompt { padding: .55rem .75rem !important; }
+    div[data-testid="stElementContainer"]:has(.prompt),
+    div[data-testid="stElementContainer"]:has(.choice-descriptions) {
+        padding-bottom: 16px !important;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
