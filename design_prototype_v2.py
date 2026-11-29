@@ -279,7 +279,7 @@ st.markdown(
     /* Final row-boundary fixes: keep custom content within measured Streamlit cells. */
     .prompt { padding: .75rem .75rem .55rem !important; }
     .assessment { border-bottom: 1px solid var(--line) !important; }
-    div[data-testid="stElementContainer"]:has(.assessment) {
+    main[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.assessment) {
         padding-bottom: 16px !important;
     }
     .choice-descriptions {
