@@ -29,17 +29,32 @@ st.markdown(
     h1 { font-size: 2rem; margin-bottom: .35rem; }
     .notice { background: #eef4f7; border-left: 5px solid #2b617c; padding: .9rem 1rem; margin: 0 0 1.7rem; color: #1f3441; }
     .section-table { margin-top: 2rem; }
-    .section-title { background: var(--green); color: white; font-weight: 700; padding: .72rem .8rem; border: 1px solid var(--green); }
-    .column-head { background: var(--pale); color: var(--green); font-weight: 700; padding: .62rem .8rem; border: 1px solid var(--line); border-top: 0; }
+    #section-01, #section-02 { scroll-margin-top: 5.5rem; }
+    .section-title { background: var(--green); color: white; font-weight: 700; font-size: 14pt; min-height: 2.8rem; padding: .72rem .8rem; display: flex; align-items: center; justify-content: center; text-align: center; }
+    .column-head { background: var(--pale); color: var(--green); font-weight: 700; font-size: 12pt; min-height: 2.45rem; padding: .62rem .8rem; display: flex; align-items: center; }
     .column-head p, .section-title p { margin: 0; }
-    .prompt { padding: .45rem .7rem .75rem 0; line-height: 1.45; color: var(--ink); }
-    .sn { font-weight: 700; color: var(--green); padding-top: .45rem; }
-    .row-rule { border-bottom: 1px solid var(--line); margin: 0 0 .45rem; }
+    .prompt, .assessment, .ratio-label, .stMarkdown, .stCaption { font-size: 12pt; }
+    .prompt { padding: .45rem .7rem; line-height: 1.45; color: var(--ink); }
+    .sn { font-weight: 700; color: var(--green); padding: .45rem .7rem; text-align: center; font-size: 12pt; }
+    .row-rule { display: none; }
     .assessment { background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; }
-    .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; }
-    .ratio-label { font-weight: 700; color: var(--green); padding-top: .65rem; }
+    .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; font-size: 12pt; }
+    .ratio-label { font-weight: 700; color: var(--green); padding: .65rem .7rem; }
+    /* Streamlit columns form the three table cells for every assessment row. */
+    div[data-testid="stHorizontalBlock"] { column-gap: 0 !important; row-gap: 0 !important; }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="column"] { box-sizing: border-box; border: 1px solid var(--line); border-right: 0; min-width: 0; }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="column"]:last-child { border-right: 1px solid var(--line); }
+    div[data-testid="stTextArea"] textarea, div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] input { font-size: 12pt; }
+    div[data-testid="stRadio"] label p, div[data-testid="stRadio"] label span { font-size: 12pt; }
+    div[data-testid="stRadio"] { padding: .35rem .7rem; }
     div[data-testid="stSidebar"] { background: #f7f9fa; }
     div[data-testid="stSidebar"] a { color: var(--green); text-decoration: none; }
+    @media (max-width: 768px) {
+        .block-container { padding-left: .75rem; padding-right: .75rem; }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="column"] { flex: 1 1 100% !important; width: 100% !important; }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="column"] { border-right: 1px solid var(--line); border-bottom: 0; }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="column"]:last-child { border-bottom: 1px solid var(--line); }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -47,7 +62,7 @@ st.markdown(
 
 
 def table_header(anchor: str, number: str, heading: str) -> None:
-    st.markdown(f'<div id="{anchor}" class="section-table"></div>', unsafe_allow_html=True)
+    st.markdown(f'<div id="{anchor}" class="section-table" aria-hidden="true"></div>', unsafe_allow_html=True)
     section_number, section_heading = st.columns([0.08, 0.92], gap="small")
     with section_number:
         st.markdown(f'<div class="section-title">{number}</div>', unsafe_allow_html=True)
