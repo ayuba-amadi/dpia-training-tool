@@ -4,7 +4,7 @@ A local-first Python and Streamlit learning tool for practising a Data Privacy I
 
 ## Current stage
 
-The repository contains the reviewed requirements pack, local setup instructions, and a runnable Streamlit foundation. The guided assessment screens, draft persistence, and document export are the next implementation stages. The current app does not yet perform or store a DPIA.
+The repository contains the reviewed requirements pack and a runnable Streamlit app. Sections 01 and 02 now render from the approved question map, with conditional display for the processing-transfer prompt. Answers remain in the active Streamlit session only; sections 03–10, durable draft saving, validation review, and document export are later stages.
 
 This project is for training and drafting. It is not legal advice, an NDPC filing, an NDPC determination, or certified-DPO approval. A tool-generated selection cannot authorise processing.
 
