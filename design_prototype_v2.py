@@ -327,6 +327,56 @@ st.markdown(
     div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
         border-bottom: 1px solid var(--line) !important;
     }
+    /* Final table-grid pass: stronger continuous rules and inset response controls. */
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        border: 2px solid var(--line) !important;
+        border-radius: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:not(:last-child) {
+        border-right: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.section-title) {
+        box-sizing: border-box !important;
+        border-top: 2px solid var(--green) !important;
+        border-left: 2px solid var(--line) !important;
+        border-right: 2px solid var(--line) !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"] {
+        border-top: 0 !important;
+        border-bottom: 0 !important;
+    }
+    .section-title {
+        box-sizing: border-box !important;
+        width: 100% !important;
+    }
+    .assessment {
+        border: 2px solid var(--line) !important;
+        border-bottom-width: 2px !important;
+    }
+    div[data-testid="stColumn"] div[data-testid="stTextArea"],
+    div[data-testid="stColumn"] div[data-testid="stNumberInput"],
+    div[data-testid="stColumn"] div[data-testid="stSelectbox"],
+    div[data-testid="stColumn"] div[data-testid="stRadio"],
+    div[data-testid="stColumn"] div[data-testid="stDataEditor"] {
+        box-sizing: border-box !important;
+        width: calc(100% - 1rem) !important;
+        max-width: calc(100% - 1rem) !important;
+        margin: .4rem .5rem !important;
+    }
+    div[data-testid="stColumn"] div[data-testid="stTextArea"] textarea {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+    }
+    .assessment + div[data-testid="stHorizontalBlock"] {
+        border-top: 0 !important;
+    }
+    @media (max-width: 900px) {
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            border: 2px solid var(--line) !important;
+        }
+    }
     </style>
     """,
     unsafe_allow_html=True,
