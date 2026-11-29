@@ -316,6 +316,17 @@ st.markdown(
         text-align-last: left !important;
     }
 
+    /* Fine alignment for assessment response rows and question-cell breathing room. */
+    .prompt { padding: 1rem .75rem .55rem !important; }
+    div[data-testid="stElementContainer"]:has(.assessment) + div[data-testid="stElementContainer"] div[data-testid="stTextArea"] textarea {
+        box-sizing: border-box !important;
+        border-top: 0 !important;
+        border-radius: 0 !important;
+        margin-top: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        border-bottom: 1px solid var(--line) !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
