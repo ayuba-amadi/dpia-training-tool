@@ -568,6 +568,14 @@ def render_data_driven_field(row: dict[str, Any], *, is_na: bool = False, na_not
         right = render_prompt_columns(row, "na", optional=is_optional)
         with right:
             st.info(na_note or "Not applicable based on your selection above; verbatim Schedule 4 prompt is retained in export.")
+            if mid == "02.07":
+                st.text_area(
+                    "Learner rationale for marking 02.07 Not applicable",
+                    value=str(SYNTHETIC_VALUES.get("02.07.NA_RATIONALE", "")),
+                    height=75,
+                    key="proto_02.07_na_rationale",
+                    placeholder="Explain why no transfer legal justification applies, based on the answer to 02.06.",
+                )
         return None
 
     # Determine initial state for badge display from current session or synthetic default
@@ -737,6 +745,18 @@ def render_section_assessment_block(
         st.caption("Teaching guidance (not a legal requirement): Independent section figure only. Never summed or averaged.")
 
 
+def render_cross_border_consistency_notice() -> None:
+    """Show a non-blocking warning when the two transfer answers differ."""
+    answer_02 = st.session_state.get("proto_02.06", SYNTHETIC_VALUES.get("02.06"))
+    answer_08 = st.session_state.get("proto_08.01", SYNTHETIC_VALUES.get("08.01"))
+    if answer_02 in {"Yes", "No", "Unknown"} and answer_08 in {"Yes", "No", "Unknown"} and answer_02 != answer_08:
+        st.warning(
+            f"Consistency check: 02.06 is **{answer_02}** while 08.01 is **{answer_08}**. "
+            "Review whether these answers are consistent with the actual data flows. "
+            "This notice does not change either answer or block navigation."
+        )
+
+
 def render_standard_section(sec: str, section_rows: list[dict[str, Any]]) -> None:
     heading = str(section_rows[0].get("Exact Schedule 4 heading") or SCREEN_LABELS[sec])
     st.title(f"{sec} · {heading}")
@@ -764,9 +784,11 @@ def render_standard_section(sec: str, section_rows: list[dict[str, Any]]) -> Non
                 )
             else:
                 render_data_driven_field(row)
+        render_cross_border_consistency_notice()
     elif sec == "08":
         s08_01_row = body_rows[0]
         transfer_val = render_data_driven_field(s08_01_row)
+        render_cross_border_consistency_notice()
         follow_up_rows = body_rows[1:]
         if transfer_val == "No":
             st.info(
