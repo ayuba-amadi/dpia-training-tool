@@ -97,23 +97,6 @@ def choice_row(number: str, prompt: str, label: str, options: list[str]) -> str 
     return value
 
 
-def stakeholder_row(number: str, prompt: str, key: str) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
-    with left:
-        st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
-    with middle:
-        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
-    with right:
-        st.data_editor(
-            [{"Stakeholder name/group": "", "Role (optional)": "", "Consultation status/notes (optional)": ""}],
-            num_rows="dynamic",
-            hide_index=True,
-            use_container_width=True,
-            key=key,
-        )
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
-
-
 def assessment_block(instruction: str, key: str) -> None:
     st.markdown(f'<div class="assessment"><div class="assessment-title">ASSESSMENT</div>{instruction}</div>', unsafe_allow_html=True)
     left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
@@ -226,7 +209,7 @@ text_row(
     height=130,
 )
 assessment_block(
-    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required.",
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. lack of clear lawful basis and description of data subjects should make the processing score low in this particular metric on the scale of 1 to 10.",
     "section-03",
 )
 
@@ -268,21 +251,16 @@ text_row(
     height=130,
 )
 assessment_block(
-    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required.",
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. lack of clear lawful basis and description of data subjects should make the processing score low in this particular metric on the scale of 1 to 10.",
     "section-04",
 )
 
 table_header("section-05", "05", "CONSULTATION OF STAKEHOLDERS:")
-stakeholder_row(
-    "01",
-    "Who are the stakeholders? The data subjects, Nigeria Data Protection Commission and the internal managers of the data processing (e.g. the Management level decision makers, Chief Information Security Officers, Data Protection Officers and users of the data processing medium).",
-    "Section 05 stakeholders",
-)
 text_row(
-    "02",
-    "You may rely on surveys, carry out assessment, review instructions from Original Equipment Manufacturers and where necessary interact with them. Seek information on what can make the medium function optimally or malfunction. Seek information as to data Confidentiality, Integrity and Availability.",
-    "Consultation methods and CIA findings",
-    height=160,
+    "",
+    "Who are the stakeholders? The data subjects, Nigeria Data Protection Commission and the internal managers of the data processing (e.g. the Management level decision makers, Chief Information Security Officers, Data Protection Officers and users of the data processing medium).<br><br>You may rely on surveys, carry out assessment, review instructions from Original Equipment Manufacturers and where necessary interact with them. Seek information on what can make the medium function optimally or malfunction. Seek information as to data Confidentiality, Integrity and Availability.",
+    "Stakeholder consultation response",
+    height=250,
 )
 assessment_block(
     "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. lack of rigorous consultation on the Confidentiality, Integrity and Availability of data should make the processing score low in this particular metric on the scale of 1 to 10.",
@@ -291,34 +269,10 @@ assessment_block(
 
 table_header("section-06", "06", "IDENTIFIED/POTENTIAL VULNERABILITIES")
 text_row(
-    "01",
-    "Account for every possible risk including but not limited to possible inadvertence on the part of data subjects. State the risks to Data Confidentiality, Integrity and Availability.",
-    "Identified risks and CIA risks",
-    height=150,
-)
-text_row(
-    "02",
-    "State the Data Subjects’ Vulnerability Indexes (DSVI) under the NDP ACT-GAID that may apply in the processing.",
-    "Applicable DSVI",
-    height=120,
-)
-text_row(
-    "03",
-    "Examine efficiency or promptness in remediation process for data subjects and disaster recovery. Efficiency may be measured by the time it takes a complaint to be resolved, the satisfaction of the data subject and usefulness of the resolution taking into consideration the urgency of the complaint at the material time.",
-    "Remediation and disaster recovery",
-    height=170,
-)
-text_row(
-    "04",
-    "Examine the technical capacity of persons involved in data processing - whether they are conversant with technical and organisational measures for data protection that are relevant to the level of their involvement.",
-    "Technical capacity",
-    height=150,
-)
-text_row(
-    "05",
-    "E.g. data rectification or data subject access request towards: admission into university, travelling, seeking medical service or preventing fraud or alleviating deprivation should be addressed urgently. A resolution which fails to address the urgency in cases such as the above lacks merit.",
-    "Urgent data subject requests",
-    height=150,
+    "",
+    "Account for every possible risk including but not limited to possible inadvertence on the part of data subjects. State the risks to Data Confidentiality, Integrity and Availability.<br><br>State the Data Subjects’ Vulnerability Indexes (DSVI) under the NDP ACT-GAID that may apply in the processing.<br><br>Examine efficiency or promptness in remediation process for data subjects and disaster recovery. Efficiency may be measured by the time it takes a complaint to be resolved, the satisfaction of the data subject and usefulness of the resolution taking into consideration the urgency of the complaint at the material time.<br><br>Examine the technical capacity of persons involved in data processing - whether they are conversant with technical and organisational measures for data protection that are relevant to the level of their involvement.<br><br>E.g. data rectification or data subject access request towards: admission into university, travelling, seeking medical service or preventing fraud or alleviating deprivation should be addressed urgently. A resolution which fails to address the urgency in cases such as the above lacks merit.",
+    "Vulnerability assessment response",
+    height=430,
 )
 assessment_block(
     "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. Deficiency in the principles of data privacy and protection or lack of prompt remediation of data subjects’ complaints or resilient disaster recovery plan should be treated as high vulnerability. This should make the processing score very low in this particular metric on the scale of 1 to 10.",
