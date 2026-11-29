@@ -14,7 +14,7 @@ import streamlit as st
 
 
 st.set_page_config(
-    page_title="DPIA Training Tool — Schedule 4 pilot",
+    page_title="DPIA Demo — Schedule 4",
     page_icon="▦",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -131,6 +131,72 @@ st.markdown(
         div[data-testid="stHorizontalBlock"] { flex-direction: column !important; align-items: stretch !important; }
         div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; border: 1px solid var(--line) !important; border-radius: 0 !important; }
     }
+
+    /* Tight, continuous Schedule 4 table grid and safe wrapping across all rows. */
+    section[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+        row-gap: 0 !important;
+    }
+    section[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+        margin-block: 0 !important;
+        padding-block: 0 !important;
+        min-width: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] {
+        align-items: stretch !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        min-width: 0 !important;
+        height: auto !important;
+        align-self: stretch !important;
+        overflow: visible !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    div[data-testid="stColumn"] [data-testid="stElementContainer"] {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .prompt, .prompt p, .assessment, .assessment p, .choice-description {
+        box-sizing: border-box !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        white-space: normal !important;
+    }
+    .prompt { padding: .55rem .75rem !important; }
+    .prompt p { margin: 0 !important; }
+    .assessment { margin: 0 !important; border-width: 1px 1px 0 !important; }
+    .assessment + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        border-top-width: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.section-title) {
+        margin-top: 1.1rem !important;
+        border-top: 3px solid var(--green) !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(#section-01) { margin-top: 0 !important; }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        padding-top: 0 !important;
+        transform: translateY(-1.35rem);
+    }
+    section[data-testid="stSidebar"] .block-container {
+        padding-top: 0 !important;
+    }
+    @media (max-width: 900px) {
+        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+            transform: none;
+        }
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -157,7 +223,6 @@ def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None
         st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
     with right:
         st.text_area(label, height=height, label_visibility="collapsed", key=label)
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
 def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> None:
@@ -174,7 +239,6 @@ def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> N
             use_container_width=True,
             key=key,
         )
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
 def choice_row(
@@ -217,7 +281,6 @@ def choice_row(
                 f'<div class="choice-descriptions" role="list" aria-label="{escape(label)} descriptions">{"".join(descriptions)}</div>',
                 unsafe_allow_html=True,
             )
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
     return value
 
 
@@ -237,7 +300,6 @@ def choice_with_details_row(
     with right:
         value = st.radio(label, ["Yes", "No", "Unknown"], index=None, horizontal=True, label_visibility="collapsed", key=label)
         st.text_area(details_label, height=height, label_visibility="collapsed", key=details_label)
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
     return value
 
 
@@ -252,7 +314,6 @@ def status_row(prompt: str, message: str, *, information: bool = False) -> None:
             st.info(message)
         else:
             st.caption(message)
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
 def assessment_block(instruction: str, key: str) -> None:
@@ -260,13 +321,11 @@ def assessment_block(instruction: str, key: str) -> None:
     left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with right:
         st.text_area("Assessment narrative", height=130, label_visibility="collapsed", key=f"{key}.assessment")
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
     ratio_left, ratio_middle, ratio_right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with ratio_middle:
         st.markdown('<div class="ratio-label">RATIO (If applicable)</div>', unsafe_allow_html=True)
     with ratio_right:
         st.selectbox("Ratio", ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], index=0, label_visibility="collapsed", key=f"{key}.ratio")
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
 with st.sidebar:
@@ -289,7 +348,7 @@ with st.sidebar:
             <a class="dpia-nav-card" href="#section-08">08 · Cross-Border Data Transfer</a>
             <a class="dpia-nav-card" href="#section-09">09 · General Evaluation</a>
             <a class="dpia-nav-card" href="#section-10">10 · Risk Mitigation</a>
-            <a class="dpia-nav-card" href="#section-10a">10A · Final Assessment and Review</a>
+            <a class="dpia-nav-card" href="#section-10a">Final Assessment and Review</a>
         </nav>
         ''',
         unsafe_allow_html=True,
@@ -342,14 +401,12 @@ elif transfer_answer == "No":
     with right:
         st.info("Not applicable because 02.06 is No.")
         st.text_area("Not applicable rationale", height=90, label_visibility="collapsed", key="Transfer legal justification rationale")
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 else:
     left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with middle:
         st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
     with right:
         st.caption("Select Yes, No, or Unknown above to determine whether this response applies.")
-    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 text_row("", "Considering the processing method and data types, what are the potential risks to data subjects (e.g. unauthorised access, discrimination)?", "Potential risks", height=130)
 text_row("", "What specific types of data will be processed (e.g., names, email addresses, financial data)?", "Specific data types")
@@ -653,7 +710,7 @@ assessment_block(
     "section-10",
 )
 
-table_header("section-10a", "10A", "FINAL ASSESSMENT AND FREQUENCY OF REVIEW")
+table_header("section-10a", "", "FINAL ASSESSMENT AND REVIEW")
 choice_row(
     "",
     "FINAL ASSESSMENT: Select the facts that best align with your assessment",
