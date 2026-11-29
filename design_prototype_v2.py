@@ -228,6 +228,24 @@ st.markdown(
         }
     }
 
+
+    /* Custom HTML inside st.markdown can exceed Streamlit's measured element box.
+       Let those content wrappers size to their rendered text so cell borders grow with it. */
+    div[data-testid="stElementContainer"]:has(.prompt),
+    div[data-testid="stElementContainer"]:has(.assessment),
+    div[data-testid="stElementContainer"]:has(.choice-descriptions) {
+        height: max-content !important;
+        min-height: max-content !important;
+        align-self: stretch !important;
+        overflow: visible !important;
+    }
+    div[data-testid="stElementContainer"]:has(.prompt) > div,
+    div[data-testid="stElementContainer"]:has(.assessment) > div,
+    div[data-testid="stElementContainer"]:has(.choice-descriptions) > div {
+        height: max-content !important;
+        min-height: max-content !important;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
