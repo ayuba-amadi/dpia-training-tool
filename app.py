@@ -38,6 +38,8 @@ def set_answer(draft: dict[str, Any], map_id: str, value: Any, explanation: str 
     entry["answered"] = value is not None and value != ""
     if explanation is not None:
         entry["explanation"] = explanation
+    elif value in {None, "No"}:
+        entry.pop("explanation", None)
 
 
 def render_field(row: dict[str, Any], draft: dict[str, Any]) -> None:
@@ -162,6 +164,9 @@ section_titles = {
 section = st.sidebar.radio("Assessment section", options=list(section_titles), format_func=section_titles.get)
 st.sidebar.caption("Sections 03–10 will be added in the next implementation stages.")
 st.sidebar.caption("No answer is submitted to the NDPC or sent to an external service.")
+
+if section == "02" and get_value(st.session_state.draft, "02.06") == "No":
+    st.session_state.draft["answers"].pop("02.07", None)
 
 section_rows = answerable_rows(rows, section)
 visible_rows = [row for row in section_rows if visible_in_section(row, st.session_state.draft["answers"])]
