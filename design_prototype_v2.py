@@ -276,6 +276,20 @@ st.markdown(
         padding-bottom: 16px !important;
     }
 
+    /* Final row-boundary fixes: keep custom content within measured Streamlit cells. */
+    .prompt { padding: .75rem .75rem .55rem !important; }
+    .assessment { border-bottom: 1px solid var(--line) !important; }
+    div[data-testid="stElementContainer"]:has(.assessment) {
+        padding-bottom: 16px !important;
+    }
+    .choice-descriptions {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: .35rem .75rem .55rem !important;
+        overflow-wrap: anywhere !important;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
