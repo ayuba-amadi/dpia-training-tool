@@ -254,6 +254,11 @@ st.markdown(
         row-gap: 0 !important;
     }
 
+
+    /* Keep prompt text inset horizontally while avoiding a fixed-height wrapper
+       clipping the vertical padding at the top and bottom of its table cell. */
+    .prompt { padding: 0 .75rem !important; }
+
     </style>
     """,
     unsafe_allow_html=True,
