@@ -3,7 +3,7 @@
 Run with:
     streamlit run design_prototype_v2.py
 
-This is a visual training prototype for Schedule 4 Sections 01 through 06A. It does
+This is a visual training prototype for Schedule 4 Sections 01 through 10A. It does
 not save, score, export, file, approve, or provide legal advice.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ st.markdown(
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
     .section-table { margin-top: 2rem; }
     html, body, [data-testid="stAppViewContainer"] { scroll-padding-top: 4.5rem; }
-    #section-01, #section-02, #section-03, #section-04, #section-05, #section-06, #section-06a { scroll-margin-top: 4.5rem; }
+    #section-01, #section-02, #section-03, #section-04, #section-05, #section-06, #section-06a, #section-07, #section-08, #section-09, #section-10, #section-10a { scroll-margin-top: 4.5rem; }
     .section-title { box-sizing: border-box; width: 100%; min-height: 2.8rem; display: flex; align-items: center; justify-content: center !important; background: var(--green); color: white; font-weight: 700; font-size: 14pt !important; line-height: 1.25; padding: .65rem .8rem; text-align: center !important; overflow-wrap: anywhere; }
     .section-title span, .column-head span, .sn span { display: block; width: 100%; text-align: center !important; }
     .column-head { box-sizing: border-box; width: 100%; background: var(--pale); color: var(--green); font-weight: 700; font-size: 12pt !important; min-height: 2.45rem; padding: .62rem .8rem; display: flex; align-items: center; justify-content: center !important; text-align: center !important; }
@@ -89,7 +89,12 @@ st.markdown(
     body:has(#section-04:target) div[data-testid="stSidebar"] a[href="#section-04"],
     body:has(#section-05:target) div[data-testid="stSidebar"] a[href="#section-05"],
     body:has(#section-06:target) div[data-testid="stSidebar"] a[href="#section-06"],
-    body:has(#section-06a:target) div[data-testid="stSidebar"] a[href="#section-06a"] {
+    body:has(#section-06a:target) div[data-testid="stSidebar"] a[href="#section-06a"],
+    body:has(#section-07:target) div[data-testid="stSidebar"] a[href="#section-07"],
+    body:has(#section-08:target) div[data-testid="stSidebar"] a[href="#section-08"],
+    body:has(#section-09:target) div[data-testid="stSidebar"] a[href="#section-09"],
+    body:has(#section-10:target) div[data-testid="stSidebar"] a[href="#section-10"],
+    body:has(#section-10a:target) div[data-testid="stSidebar"] a[href="#section-10a"] {
         background: var(--pale);
         border-color: var(--green);
         box-shadow: inset .25rem 0 0 var(--green);
@@ -128,6 +133,23 @@ def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None
     st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
+def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> None:
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    with left:
+        st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
+    with middle:
+        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+    with right:
+        st.data_editor(
+            [{column: "" for column in columns}],
+            num_rows="dynamic",
+            hide_index=True,
+            use_container_width=True,
+            key=key,
+        )
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+
+
 def choice_row(number: str, prompt: str, label: str, options: list[str], *, horizontal: bool = True) -> str | None:
     left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with left:
@@ -138,6 +160,40 @@ def choice_row(number: str, prompt: str, label: str, options: list[str], *, hori
         value = st.radio(label, options, index=None, horizontal=horizontal, label_visibility="collapsed", key=label)
     st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
     return value
+
+
+def choice_with_details_row(
+    number: str,
+    prompt: str,
+    label: str,
+    details_label: str,
+    *,
+    height: int = 100,
+) -> str | None:
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    with left:
+        st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
+    with middle:
+        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+    with right:
+        value = st.radio(label, ["Yes", "No", "Unknown"], index=None, horizontal=True, label_visibility="collapsed", key=label)
+        st.text_area(details_label, height=height, label_visibility="collapsed", key=details_label)
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+    return value
+
+
+def status_row(prompt: str, message: str, *, information: bool = False) -> None:
+    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    with left:
+        st.markdown('<div class="sn"><span></span></div>', unsafe_allow_html=True)
+    with middle:
+        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+    with right:
+        if information:
+            st.info(message)
+        else:
+            st.caption(message)
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 
 def assessment_block(instruction: str, key: str) -> None:
@@ -170,6 +226,11 @@ with st.sidebar:
             <a class="dpia-nav-card" href="#section-05">05 · Consultation of Stakeholders</a>
             <a class="dpia-nav-card" href="#section-06">06 · Identified/Potential Vulnerabilities</a>
             <a class="dpia-nav-card" href="#section-06a">06A · Degree of Risk and Potential Harm</a>
+            <a class="dpia-nav-card" href="#section-07">07 · Potential Disparate Outcomes</a>
+            <a class="dpia-nav-card" href="#section-08">08 · Cross-Border Data Transfer</a>
+            <a class="dpia-nav-card" href="#section-09">09 · General Evaluation</a>
+            <a class="dpia-nav-card" href="#section-10">10 · Risk Mitigation</a>
+            <a class="dpia-nav-card" href="#section-10a">10A · Final Assessment and Review</a>
         </nav>
         ''',
         unsafe_allow_html=True,
@@ -357,3 +418,210 @@ choice_row(
     horizontal=False,
 )
 text_row("", "Give succinct and cogent reasons for your choice:", "Severity of harm reasons", height=130)
+
+table_header("section-07", "07", "POTENTIAL DISPARATE OUTCOMES:")
+text_row(
+    "",
+    "Consider how data processing might intersect with other rights, particularly the right to human dignity. How can you mitigate risks to these rights?<br><br>For example, a survey of disadvantaged group for a good cause (e.g. free healthcare) could still lead to further stigmatisation if the data is handled by people with little sympathy or data security is not adequate.<br><br>Cameras used for security can also limit people’s privacy, for example, the use of CCTV. These are deployed for security; however, this may infringe on the right to privacy or inhibit freedom of expression.",
+    "Potential disparate outcomes response",
+    height=280,
+)
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. if lack of material information on the intersection of the processing with other fundamental rights and freedoms that are closely associated with the processing should make the processing score low in this particular metric on the scale of 1 to 10.",
+    "section-07",
+)
+
+table_header("section-08", "08", "CROSS-BORDER DATA TRANSFER")
+section_08_transfer = choice_row(
+    "",
+    "Will Data Be Transferred Outside Nigeria?",
+    "Transfer outside Nigeria",
+    ["Yes", "No", "Unknown"],
+)
+
+section_08_followups = [
+    (
+        "text",
+        "If yes, specify the countries where the data may be transferred.",
+        "Transfer countries",
+        110,
+    ),
+    (
+        "text",
+        "Indicate the legal justification for transferring data under Sections 41-42 of the NDP Act (e.g. consent, adequacy decisions by the NDPC).",
+        "Cross-border legal justification",
+        130,
+    ),
+    (
+        "text",
+        "If transferring to a country in respect of which the Commission has not made an adequacy decision.",
+        "Country without adequacy decision",
+        110,
+    ),
+    (
+        "text",
+        "Briefly describe the legal and technical safeguards in place to protect human rights in those countries, considering relevant international instruments like the United Nations Universal Declaration of Human Rights and relevant international covenants.",
+        "Legal and technical safeguards",
+        150,
+    ),
+    (
+        "choice",
+        "Mention if non-citizens have the same data protection rights as citizens in those countries.",
+        "Non-citizen data protection rights",
+        "Non-citizen rights explanation or source",
+    ),
+    (
+        "choice",
+        "Indicate if there are documented instances of systemic discrimination against vulnerable groups.",
+        "Systemic discrimination",
+        "Systemic discrimination evidence note",
+    ),
+    (
+        "text",
+        "<strong>Additional Applicable Laws</strong><br><br>List any other relevant data protection laws or regulations that apply to the transfer, such as the ECOWAS Supplementary Act, African Union Convention, or the GDPR (if applicable).",
+        "Additional applicable laws",
+        150,
+    ),
+    (
+        "text",
+        "<strong>Data Subject Grievance Redress</strong><br><br>Describe the specific mechanisms for data subjects to address any grievances related to data transfer (e.g. complaints, procedures).",
+        "Data subject grievance redress",
+        140,
+    ),
+    (
+        "text",
+        "<strong>Data Sovereignty Considerations</strong><br><br>Explain the effectiveness of data sovereignty principles (keeping data within Nigeria) in this specific case. Consider if the data processing is for public service or inherently governmental function.",
+        "Data sovereignty considerations",
+        160,
+    ),
+    (
+        "text",
+        "State if (i) The processing may adversely impact national norms/initiatives on: Unity, Faith, Peace and Progress (ii) Loss of access to sovereign or public data for public good may undermine performance of government functions that are data driven. E.g. for security, economic and democratic development (iii) Data subjects may not be able to obtain immediate and effective remedy for violation of their data subjects rights in jurisdictions where their data may be processed.",
+        "National norms and public data impacts",
+        220,
+    ),
+    (
+        "text",
+        "For guidance on public good and national norms see Fundamental Objectives and Directive Principles of State Policy, Chapter II of the Constitution of the Federal Republic of Nigeria, 1999.",
+        "Public good and national norms guidance response",
+        130,
+    ),
+    (
+        "text",
+        "<strong>Data Security Risks</strong><br><br>Assess any potential risks of data breaches in the transfer jurisdictions, considering actions by state or non-state actors.",
+        "Cross-border data security risks",
+        140,
+    ),
+]
+
+if section_08_transfer in {"Yes", "Unknown"}:
+    for kind, prompt, label, detail in section_08_followups:
+        if kind == "choice":
+            choice_with_details_row("", prompt, label, str(detail), height=100)
+        else:
+            text_row("", prompt, label, height=int(detail))
+elif section_08_transfer == "No":
+    for _, prompt, _, _ in section_08_followups:
+        status_row(prompt, "Not applicable because no transfer outside Nigeria is indicated.", information=True)
+    text_row("", "Not applicable rationale", "Section 08 not applicable rationale", height=120)
+else:
+    for _, prompt, _, _ in section_08_followups:
+        status_row(prompt, "Select Yes, No, or Unknown above to determine the response state.")
+
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. lack of material information on the enjoyment of fundamental freedoms in line with international bill of rights should make the processing score low in this particular metric on the scale of 1 to 10.",
+    "section-08",
+)
+
+table_header(
+    "section-09",
+    "09",
+    "GENERAL EVALUATION OF THE INTERPLAY OF DATA PROCESSING, PRINCIPLES OF DATA PROTECTION AND DATA SUBJECTS’ RIGHTS",
+)
+text_row(
+    "",
+    "Itemise the principles of data protection and data subjects’ rights.<br><br>State succinctly the operation of each of the principles and rights in the data processing under assessment.<br><br>E.g. The need for Lawfulness, Fairness and Transparency in data processing: There is a clear legal ground identified in the processing, the data subjects are not prejudiced and the material information relating to processing are given before, during and after processing to data subjects. Where a procedure of data processing does not mandate the giving of information to data subjects for overriding security reasons or in other circumstances where lawful derogation is permitted, the processing is still subject to statutory guidance or review by NDPC or to judicial proceedings.",
+    "Principles and rights evaluation",
+    height=330,
+)
+choice_with_details_row(
+    "",
+    "It is important to state whether or not the data controller or data processor is accountable to NDPC by way of registration and by filing annual NDP Act Compliance Audit Returns.",
+    "NDPC accountability",
+    "NDPC accountability explanation",
+    height=120,
+)
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required, e.g. lack of material information on how EACH of the principles and rights operates within the context of the processing should make the processing score low in this particular metric on the scale of 1 to 10.",
+    "section-09",
+)
+
+table_header("section-10", "10", "RECOMMENDATIONS FOR MITIGATION OF IDENTIFIED RISKS")
+data_editor_row(
+    "",
+    "<strong>Risks</strong><br><br>List all the potential problems identified during the DPIA related to data privacy (e.g. data breaches, unauthorised access.",
+    "Identified risks",
+    ["Risk"],
+)
+data_editor_row(
+    "",
+    "<strong>Mitigating Risks (Minimum Necessary)</strong><br><br>For each risk, explain the simplest and most effective technical and organisational method you will take to reduce the risk (e.g. strong passwords, access controls)",
+    "Minimum-necessary mitigations",
+    ["Risk", "Technical or organisational measure"],
+)
+text_row(
+    "",
+    "<strong>Insurance and Liability</strong><br><br>While insurance might help with some issues, it does not replace your responsibility for protecting data.",
+    "Insurance and liability response",
+    height=130,
+)
+text_row(
+    "",
+    "<strong>Commitment to Fixing Problems</strong><br><br>If the measures in point 2, do not completely eliminate the risk, explain how you will address any problems that can still occur (e.g., containment measures, indemnity notifying affected individuals).",
+    "Commitment to fixing remaining problems",
+    height=170,
+)
+text_row(
+    "",
+    "<strong>Sandboxes (Optional)</strong><br><br>Evaluate if using a “sandbox” (a simulated environment) to test the data processing activity before full implementation would be beneficial.",
+    "Sandbox evaluation",
+    height=150,
+)
+assessment_block(
+    "State in the column below whether or not the information available in all the steps above is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required, e.g. if lack of material information on purpose limitation should make the processing score low in this particular metric on the scale of 1 to 10.",
+    "section-10",
+)
+
+table_header("section-10a", "10A", "FINAL ASSESSMENT AND FREQUENCY OF REVIEW")
+choice_row(
+    "",
+    "FINAL ASSESSMENT: Select the facts that best align with your assessment",
+    "Final assessment",
+    [
+        "GO AHEAD: Data Processing may be carried out because the risk is remote and the recommendations are adequate in addressing the risks in the unlikely event of their occurrence. This assessment particularly takes into account the concrete evidence of necessity and proportionality of the processing, the high degree of enjoyment of data subject rights, data subjects may reasonably expect that their personal data may be processed under the lawful basis recognised by the NDP Act. Mark here if this is your choice:",
+        "MODIFY DATA PROCESSING: Data Processing may be carried out subject to fundamental modifications as recommended in the DPIA. This assessment particularly takes into account the concrete evidence of necessity and proportionality of the processing and the high degree of enjoyment of data subject rights. Any derogation falls within the scope permitted under the 1999 Constitution of the Federal Republic of Nigeria or there are no derogations because the data subjects may reasonably expect that their personal data may be processed under the lawful basis recognised by the NDP Act. Mark here if this is your choice:",
+        "STOP DATA PROCESSING: Data Processing should be stopped on the ground that the general nature of the processing appears to be unnecessary and disproportionate. The derogations may fall outside the scope permitted under 1999 Constitution of the Federal Republic of Nigeria. This assessment also takes into consideration other less intrusive methods of data processing, inherent risks and disparate outcomes of the processing. Mark here if this is your choice:",
+    ],
+    horizontal=False,
+)
+choice_row(
+    "",
+    "FREQUENCY OF REVIEW: State how frequently the DPIA should be reviewed and give succinct and cogent reasons for your choice.",
+    "Frequency of review",
+    [
+        "Monthly",
+        "Bi-Monthly",
+        "Quarterly",
+        "2 Times in a Year",
+        "Annually",
+        "Once in 2 Years",
+        "Once in the lifecycle of the Data Processing",
+    ],
+    horizontal=False,
+)
+text_row(
+    "",
+    "GIVE COGENT AND SUCCINCT REASONS FOR YOUR CHOICE",
+    "Review frequency reasons",
+    height=130,
+)
