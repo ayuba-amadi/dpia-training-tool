@@ -197,6 +197,37 @@ st.markdown(
         }
     }
 
+
+    /* Streamlit renders each Schedule 4 row in a separate block. Remove only the
+       main form's default vertical block gap so table borders meet continuously. */
+    main[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+        row-gap: 0 !important;
+    }
+    main[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+        margin-block: 0 !important;
+        padding-block: 0 !important;
+        min-width: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] { margin: 0 !important; }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {
+        min-height: max-content !important;
+        height: auto !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.section-title) {
+        margin-top: 0 !important;
+        border-top: 3px solid var(--green) !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(#section-01) { border-top-width: 0 !important; }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        transform: translateY(-2.6rem) !important;
+    }
+    @media (max-width: 900px) {
+        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+            transform: none !important;
+        }
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
