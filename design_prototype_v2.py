@@ -3,7 +3,7 @@
 Run with:
     streamlit run design_prototype_v2.py
 
-This is a visual training prototype for Schedule 4 Sections 01 and 02. It does
+This is a visual training prototype for Schedule 4 Sections 01 through 04. It does
 not save, score, export, file, approve, or provide legal advice.
 """
 from __future__ import annotations
@@ -27,10 +27,10 @@ st.markdown(
     .block-container { max-width: 1500px; padding-top: 2rem; padding-bottom: 4rem; }
     h1, h2, h3 { color: var(--green); letter-spacing: -0.02em; }
     .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: var(--green); font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
-    .notice { background: #eef4f7; border-left: 5px solid #2b617c; padding: .9rem 1rem; margin: 0 0 1.7rem; color: #1f3441; }
+    .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
     .section-table { margin-top: 2rem; }
     html, body, [data-testid="stAppViewContainer"] { scroll-padding-top: 4.5rem; }
-    #section-01, #section-02 { scroll-margin-top: 4.5rem; }
+    #section-01, #section-02, #section-03, #section-04 { scroll-margin-top: 4.5rem; }
     .section-title { box-sizing: border-box; width: 100%; min-height: 2.8rem; display: flex; align-items: center; justify-content: center !important; background: var(--green); color: white; font-weight: 700; font-size: 14pt !important; line-height: 1.25; padding: .65rem .8rem; text-align: center !important; overflow-wrap: anywhere; }
     .section-title span, .column-head span, .sn span { display: block; width: 100%; text-align: center !important; }
     .column-head { box-sizing: border-box; width: 100%; background: var(--pale); color: var(--green); font-weight: 700; font-size: 12pt !important; min-height: 2.45rem; padding: .62rem .8rem; display: flex; align-items: center; justify-content: center !important; text-align: center !important; }
@@ -116,13 +116,15 @@ with st.sidebar:
     st.caption("Continuous assessment page")
     st.markdown("[01 · General Background](#section-01)")
     st.markdown("[02 · Nature of Envisaged (or Ongoing) Processing](#section-02)")
+    st.markdown("[03 · The Lawful Basis and Context of Processing](#section-03)")
+    st.markdown("[04 · Necessity and Proportionality](#section-04)")
     st.divider()
     st.caption("Selecting a link scrolls to that section on this page.")
 
 
 st.markdown('<h1 class="page-title">Data Privacy Impact Assessment</h1>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="notice"><strong>Training prototype.</strong> This is a layout pilot, not an official NDPC form, filing, approval, or legal advice. It does not save or submit responses.</div>',
+    '<div class="intro-line">A practical DPIA demonstration based on Section 28 of the NDPA 2023, Article 28 and Schedule 4 of the GAID 2025.</div>',
     unsafe_allow_html=True,
 )
 
@@ -189,4 +191,64 @@ text_row("", "You can reference similar situations if there are no existing numb
 assessment_block(
     "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to10) in relation to what is reasonably required. E.g. lack of material information on purpose limitation should make the processing score low on the scale of 1 to 10. E.g. lack of information on the capabilities or the processing medium in terms of collection of data, storage, access to data points or personal data files should make the processing score low in this particular metric on the scale of 1 to 10.",
     "section-02",
+)
+
+table_header("section-03", "03", "THE LAWFUL BASIS AND CONTEXT OF PROCESSING")
+text_row(
+    "01",
+    "State the lawful basis for processing personal data such as consent, legal obligation, vital interest, legitimate interest and public interest. Give reasons for choosing your lawful basis for the processing.",
+    "Lawful basis and reasons",
+    height=150,
+)
+text_row(
+    "02",
+    "Additional information as to any prior relationship with the data subject will be helpful. Describe the class of data subjects targeted by the processing.",
+    "Prior relationship and data subjects",
+    height=130,
+)
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required.",
+    "section-03",
+)
+
+table_header("section-04", "04", "NECESSITY AND PROPORTIONALITY:")
+text_row(
+    "01",
+    "Explain why the chosen processing method is essential for achieving the legal reason you have for using the data.",
+    "Essential processing method",
+    height=130,
+)
+text_row(
+    "02",
+    "Briefly explain how it directly helps you achieve your goal.",
+    "Direct contribution to goal",
+    height=110,
+)
+text_row(
+    "03",
+    "Describe how you will keep data secure and respect people’s privacy while processing it.",
+    "Security and privacy",
+    height=130,
+)
+text_row(
+    "04",
+    "Mention practices common in democratic societies for data protection.",
+    "Democratic data-protection practices",
+    height=110,
+)
+text_row(
+    "05",
+    "Briefly state if you considered alternative methods.",
+    "Alternative methods considered",
+    height=110,
+)
+text_row(
+    "06",
+    "Explain why these other methods would not be effective in achieving your legal purpose.",
+    "Why other methods would not be effective",
+    height=130,
+)
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required.",
+    "section-04",
 )
