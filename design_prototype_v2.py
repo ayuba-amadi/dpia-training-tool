@@ -181,6 +181,7 @@ st.markdown(
         text-align-last: left !important;
         text-justify: inter-word;
     }
+    .prompt p.short-prompt { text-align: left !important; }
     .prompt p:last-child { margin-bottom: 0 !important; }
     .assessment { margin: 0 !important; border-width: 1px 1px 0 !important; }
     .assessment + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
@@ -296,8 +297,12 @@ def table_header(anchor: str, number: str, heading: str) -> None:
 def prompt_markup(prompt: str) -> str:
     """Render source paragraphs separately so justified text keeps natural spacing."""
     paragraphs = re.split(r"<br\s*/?>\s*<br\s*/?>", prompt, flags=re.IGNORECASE)
-    content = "".join(f"<p>{paragraph}</p>" for paragraph in paragraphs)
-    return f'<div class="prompt">{content}</div>'
+    rendered = []
+    for paragraph in paragraphs:
+        plain_text = re.sub(r"<[^>]+>", "", paragraph)
+        paragraph_class = ' class="short-prompt"' if len(plain_text.strip()) <= 120 else ""
+        rendered.append(f"<p{paragraph_class}>{paragraph}</p>")
+    return f'<div class="prompt">{"".join(rendered)}</div>'
 
 
 def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None:
