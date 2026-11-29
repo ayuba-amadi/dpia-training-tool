@@ -9,6 +9,7 @@ not save, score, export, file, approve, or provide legal advice.
 from __future__ import annotations
 
 from html import escape
+import re
 
 import streamlit as st
 
@@ -174,7 +175,13 @@ st.markdown(
         white-space: normal !important;
     }
     .prompt { padding: .55rem .75rem !important; }
-    .prompt p { margin: 0 !important; }
+    .prompt p {
+        margin: 0 0 .55rem !important;
+        text-align: justify !important;
+        text-align-last: left !important;
+        text-justify: inter-word;
+    }
+    .prompt p:last-child { margin-bottom: 0 !important; }
     .assessment { margin: 0 !important; border-width: 1px 1px 0 !important; }
     .assessment + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
         border-top-width: 0 !important;
@@ -286,12 +293,19 @@ def table_header(anchor: str, number: str, heading: str) -> None:
             st.markdown(f'<div class="column-head"><span>{label}</span></div>', unsafe_allow_html=True)
 
 
+def prompt_markup(prompt: str) -> str:
+    """Render source paragraphs separately so justified text keeps natural spacing."""
+    paragraphs = re.split(r"<br\s*/?>\s*<br\s*/?>", prompt, flags=re.IGNORECASE)
+    content = "".join(f"<p>{paragraph}</p>" for paragraph in paragraphs)
+    return f'<div class="prompt">{content}</div>'
+
+
 def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None:
     left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
-        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+        st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
     with right:
         st.text_area(label, height=height, label_visibility="collapsed", key=label)
 
@@ -301,7 +315,7 @@ def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> N
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
-        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+        st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
     with right:
         st.data_editor(
             [{column: "" for column in columns}],
@@ -325,7 +339,7 @@ def choice_row(
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
-        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+        st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
     with right:
         if option_labels is None:
             value = st.radio(label, options, index=None, horizontal=horizontal, label_visibility="collapsed", key=label)
@@ -367,7 +381,7 @@ def choice_with_details_row(
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
-        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+        st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
     with right:
         value = st.radio(label, ["Yes", "No", "Unknown"], index=None, horizontal=True, label_visibility="collapsed", key=label)
         st.text_area(details_label, height=height, label_visibility="collapsed", key=details_label)
@@ -379,7 +393,7 @@ def status_row(prompt: str, message: str, *, information: bool = False) -> None:
     with left:
         st.markdown('<div class="sn"><span></span></div>', unsafe_allow_html=True)
     with middle:
-        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+        st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
     with right:
         if information:
             st.info(message)
