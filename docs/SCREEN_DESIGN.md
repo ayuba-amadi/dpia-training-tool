@@ -14,7 +14,7 @@ Where the requirements pack conflicts with the supplied Schedule 4 PDF, this spe
 
 | Discrepancy | Location | Treatment in this design |
 |---|---|---|
-| Corrupted JSON schema file | `requirements-pack/dpia_training_draft.schema.json` (45,061 bytes of non-UTF-8 binary data) | Flagged for replacement with a clean UTF-8 schema; data bindings below follow `Data Schema` sheet and `fictional_example_answer.json`. |
+| JSON schema status (verified) | `requirements-pack/dpia_training_draft.schema.json` (111,288 bytes) | Valid UTF-8 JSON conforming to JSON Schema Draft 2020-12 (`Draft202012Validator.check_schema` passed); defines all 91 answerable `Map ID`s matching `Question Map` and validates `fictional_example_answer.json`. |
 | Alphabetical sorting of grouped options in `Question Map` | `06.HARM.*` listed before `06.RISK.*`; options sorted alphabetically (`GRAVE`, `MARGINAL`, `SIGNIFICANT`; `POSSIBLE`, `PROBABLE`, `REMOTE`; `10.REVIEW.*`) | UI and export follow exact Schedule 4 PDF order (`REMOTE → POSSIBLE → PROBABLE`, then `MARGINAL → SIGNIFICANT → GRAVE`; `GO AHEAD → MODIFY → STOP`; `Monthly → Bi-Monthly → Quarterly → 2 Times in a Year → Annually → Once in 2 Years → Once in the lifecycle of the Data Processing`), while keeping stable `Map ID`s unchanged. |
 | Truncated `E.g.` sentences in `Question Map` `.ASSESSMENT` rows | Sections `01`–`05`, `07`–`09` omit the section-specific `E.g.` sentence; `10.ASSESSMENT` omits `"in all the steps above"` | UI and export display the full verbatim Schedule 4 PDF assessment text. |
 | Source text quirks/typos in Schedule 4 PDF | `1 to10` (p. 84), Section 04 repeating Section 03's example (p. 86), `covert or over access` (p. 90), `lose her life, all or substantial part of his or her livelihood` (p. 91), incomplete sentence `08.04` (p. 93), unclosed parenthesis in `10.01` (p. 98), missing comma in `10.04` (p. 98) | Preserved verbatim. Never silently corrected or completed by inference. |
@@ -140,7 +140,7 @@ flowchart TD
 
 - **Forward (`Continue →`):** Validates typed control constraints only (e.g., integer `1–10` for ratios, non-negative integer for `02.10`, single-choice exclusivity). Never blocks navigation solely because a field is unanswered (learners may draft iteratively and see unanswered items on Screen `R`).
 - **Back (`← Back`):** Returns to the immediately preceding screen in sequence, preserving all entered values in draft state.
-- **Sidebar direct jump:** Allows jumping to any of the 14 screens at any time, retaining current inputs.
+- **Sidebar direct jump:** Allows jumping to any of the 15 screens (`00`, `01`–`06`, `06A`, `07`–`10`, `10A`, `R`, `E`) at any time, retaining current inputs.
 - **Save Draft:** Application feature (not a GAID requirement) that saves local JSON only; never transmits externally or submits to NDPC.
 
 ---

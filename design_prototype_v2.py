@@ -1,0 +1,177 @@
+"""DPIA Training Tool — Schedule 4 continuous-layout pilot.
+
+Run with:
+    streamlit run design_prototype_v2.py
+
+This is a visual training prototype for Schedule 4 Sections 01 and 02. It does
+not save, score, export, file, approve, or provide legal advice.
+"""
+from __future__ import annotations
+
+import streamlit as st
+
+
+st.set_page_config(
+    page_title="DPIA Training Tool — Schedule 4 pilot",
+    page_icon="▦",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+st.markdown(
+    """
+    <style>
+    :root { --ink: #17212b; --muted: #52606d; --line: #aeb8ad; --green: #365d4a; --pale: #f6f4df; --assessment: #f2edd0; }
+    .stApp { background: #ffffff; color: var(--ink); }
+    .block-container { max-width: 1500px; padding-top: 2rem; padding-bottom: 4rem; }
+    h1, h2, h3 { color: var(--green); letter-spacing: -0.02em; }
+    h1 { font-size: 2rem; margin-bottom: .35rem; }
+    .notice { background: #eef4f7; border-left: 5px solid #2b617c; padding: .9rem 1rem; margin: 0 0 1.7rem; color: #1f3441; }
+    .section-table { margin-top: 2rem; }
+    .section-title { background: var(--green); color: white; font-weight: 700; padding: .72rem .8rem; border: 1px solid var(--green); }
+    .column-head { background: var(--pale); color: var(--green); font-weight: 700; padding: .62rem .8rem; border: 1px solid var(--line); border-top: 0; }
+    .column-head p, .section-title p { margin: 0; }
+    .prompt { padding: .45rem .7rem .75rem 0; line-height: 1.45; color: var(--ink); }
+    .sn { font-weight: 700; color: var(--green); padding-top: .45rem; }
+    .row-rule { border-bottom: 1px solid var(--line); margin: 0 0 .45rem; }
+    .assessment { background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; }
+    .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; }
+    .ratio-label { font-weight: 700; color: var(--green); padding-top: .65rem; }
+    div[data-testid="stSidebar"] { background: #f7f9fa; }
+    div[data-testid="stSidebar"] a { color: var(--green); text-decoration: none; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def table_header(anchor: str, number: str, heading: str) -> None:
+    st.markdown(f'<div id="{anchor}" class="section-table"></div>', unsafe_allow_html=True)
+    section_number, section_heading = st.columns([0.08, 0.92], gap="small")
+    with section_number:
+        st.markdown(f'<div class="section-title">{number}</div>', unsafe_allow_html=True)
+    with section_heading:
+        st.markdown(f'<div class="section-title">{heading}</div>', unsafe_allow_html=True)
+    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    for column, label in zip((left, middle, right), ("S/N", "WHAT TO NOTE", "MATERIAL INFORMATION")):
+        with column:
+            st.markdown(f'<div class="column-head">{label}</div>', unsafe_allow_html=True)
+
+
+def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None:
+    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    with left:
+        st.markdown(f'<div class="sn">{number}</div>', unsafe_allow_html=True)
+    with middle:
+        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+    with right:
+        st.text_area(label, height=height, label_visibility="collapsed", key=label)
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+
+
+def choice_row(number: str, prompt: str, label: str, options: list[str]) -> str | None:
+    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    with left:
+        st.markdown(f'<div class="sn">{number}</div>', unsafe_allow_html=True)
+    with middle:
+        st.markdown(f'<div class="prompt">{prompt}</div>', unsafe_allow_html=True)
+    with right:
+        value = st.radio(label, options, index=None, horizontal=True, label_visibility="collapsed", key=label)
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+    return value
+
+
+def assessment_block(instruction: str, key: str) -> None:
+    st.markdown(f'<div class="assessment"><div class="assessment-title">ASSESSMENT</div>{instruction}</div>', unsafe_allow_html=True)
+    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    with right:
+        st.text_area("Assessment narrative", height=130, label_visibility="collapsed", key=f"{key}.assessment")
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+    ratio_left, ratio_middle, ratio_right = st.columns([0.08, 0.42, 0.50], gap="small")
+    with ratio_middle:
+        st.markdown('<div class="ratio-label">RATIO (If applicable)</div>', unsafe_allow_html=True)
+    with ratio_right:
+        st.selectbox("Ratio", ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], index=0, label_visibility="collapsed", key=f"{key}.ratio")
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+
+
+with st.sidebar:
+    st.markdown("### Schedule 4 pilot")
+    st.caption("Continuous assessment page")
+    st.markdown("[01 · General Background](#section-01)")
+    st.markdown("[02 · Nature of Envisaged (or Ongoing) Processing](#section-02)")
+    st.divider()
+    st.caption("Selecting a link scrolls to that section on this page.")
+
+
+st.title("Data Privacy Impact Assessment")
+st.markdown(
+    '<div class="notice"><strong>Training prototype.</strong> This is a layout pilot, not an official NDPC form, filing, approval, or legal advice. It does not save or submit responses.</div>',
+    unsafe_allow_html=True,
+)
+
+table_header("section-01", "01", "GENERAL BACKGROUND")
+text_row(
+    "01",
+    "Highlight the central work of the organisation, for processing of personal data and the major reasons for carrying out a DPIA.",
+    "General background response",
+    height=150,
+)
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. if lack of material information on purpose limitation should make the processing score low in this particular metric on the scale of 1 to 10.",
+    "section-01",
+)
+
+table_header("section-02", "02", "NATURE OF ENVISAGED (OR ONGOING) PROCESSING:")
+choice_row(
+    "02",
+    "Will data be processed automatically (e.g. by software) or manually (e.g. by people)?",
+    "Processing mode",
+    ["Automated", "Manual", "Both", "Unknown"],
+)
+text_row("", "What specific areas or types of data will be processed (e.g. customer data, employee data)?", "Areas or types of data")
+text_row("", "Who will this data be about (e.g. all customers, specific employee groups)?", "Data subjects")
+
+scope_answer = choice_row("", "Is there a risk of the processing exceeding this intended scope?", "Scope risk", ["Yes", "No", "Unknown"])
+if scope_answer in {"Yes", "Unknown"}:
+    text_row("", "Explain the scope risk or uncertainty.", "Scope risk details", height=90)
+
+third_party_answer = choice_row("", "Will any third-party companies be involved in processing the data?", "Third-party involvement", ["Yes", "No", "Unknown"])
+if third_party_answer in {"Yes", "Unknown"}:
+    text_row("", "Provide details of the third-party companies involved.", "Third-party details", height=90)
+
+transfer_answer = choice_row("", "Will this processing involve sending data to other countries (cross-border transfers)?", "Cross-border transfer", ["Yes", "No", "Unknown"])
+if transfer_answer in {"Yes", "Unknown"}:
+    text_row("", "If data is transferred, what legal justification exists (e.g. contractual safeguard)?", "Transfer legal justification", height=100)
+elif transfer_answer == "No":
+    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    with middle:
+        st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
+    with right:
+        st.info("Not applicable because 02.06 is No.")
+        st.text_area("Not applicable rationale", height=90, label_visibility="collapsed", key="Transfer legal justification rationale")
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+else:
+    left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+    with middle:
+        st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
+    with right:
+        st.caption("Select Yes, No, or Unknown above to determine whether this response applies.")
+    st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+
+text_row("", "Considering the processing method and data types, what are the potential risks to data subjects (e.g. unauthorised access, discrimination)?", "Potential risks", height=130)
+text_row("", "What specific types of data will be processed (e.g., names, email addresses, financial data)?", "Specific data types")
+
+left, middle, right = st.columns([0.08, 0.42, 0.50], gap="small")
+with middle:
+    st.markdown('<div class="prompt">How many people will be affected by this data processing (estimated number)?</div>', unsafe_allow_html=True)
+with right:
+    st.number_input("Estimated affected people", min_value=0, step=1, value=None, label_visibility="collapsed", key="Estimated affected people")
+st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
+
+text_row("", "You can reference similar situations if there are no existing numbers.", "Comparable situation reference", height=90)
+assessment_block(
+    "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to10) in relation to what is reasonably required. E.g. lack of material information on purpose limitation should make the processing score low on the scale of 1 to 10. E.g. lack of information on the capabilities or the processing medium in terms of collection of data, storage, access to data points or personal data files should make the processing score low in this particular metric on the scale of 1 to 10.",
+    "section-02",
+)
