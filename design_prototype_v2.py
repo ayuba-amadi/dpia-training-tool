@@ -246,6 +246,14 @@ st.markdown(
         min-height: max-content !important;
     }
 
+
+    /* Each table cell is its own Streamlit vertical block; remove its internal
+       layout gap so custom prompt content is measured at its full rendered height. */
+    div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+        row-gap: 0 !important;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
