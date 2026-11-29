@@ -24,7 +24,8 @@ st.markdown(
     <style>
     :root { --ink: #17212b; --muted: #52606d; --line: #82998a; --green: #245f49; --pale: #f3f5dc; --assessment: #f7f1c9; }
     .stApp { background: #ffffff; color: var(--ink); }
-    .block-container { max-width: 1500px; padding-top: 2rem; padding-bottom: 4rem; }
+    .block-container { max-width: 1500px; padding-top: 1.15rem; padding-bottom: 4rem; }
+    section[data-testid="stSidebar"] .block-container { padding-top: 1.15rem !important; }
     h1, h2, h3 { color: var(--green); letter-spacing: -0.02em; }
     .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: var(--green); font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
@@ -39,7 +40,7 @@ st.markdown(
     .prompt { box-sizing: border-box; width: 100%; padding: .45rem .7rem; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; word-break: normal; white-space: normal; text-align: justify; text-justify: inter-word; }
     .sn { box-sizing: border-box; width: 100%; min-height: 3rem; display: flex; align-items: center; justify-content: center !important; font-weight: 700; color: var(--green); padding: .45rem .35rem; text-align: center !important; font-size: 12pt !important; }
     .row-rule { display: none; }
-    .assessment { background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; }
+    .assessment { background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; overflow-wrap: anywhere; text-align: justify; text-justify: inter-word; }
     .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; font-size: 12pt; }
     .ratio-label { font-weight: 700; color: var(--green); padding: .65rem .7rem; }
     /* Streamlit columns form the table cells. Remove their built-in gutters and close every cell edge. */
@@ -49,40 +50,60 @@ st.markdown(
     div[data-testid="stColumn"] > div { min-width: 0; width: 100%; }
     div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] { flex: 1 1 auto; }
     div[data-testid="stTextArea"] textarea, div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] input, div[data-testid="stRadio"] label p, div[data-testid="stRadio"] label span { font-size: 12pt !important; }
-    div[data-testid="stRadio"] { padding: .35rem .7rem; }
-    div[data-testid="stSidebar"] { background: #f7f9fa; }
+    div[data-testid="stRadio"] { box-sizing: border-box; width: 100%; max-width: 100%; padding: .55rem .7rem; overflow-wrap: anywhere; }
+    div[data-testid="stRadio"] label { align-items: flex-start !important; gap: .65rem; margin: 0 0 .8rem !important; min-width: 0; }
+    div[data-testid="stRadio"] label:last-child { margin-bottom: 0 !important; }
+    div[data-testid="stRadio"] label p { min-width: 0; margin: 0 !important; overflow-wrap: anywhere; white-space: normal !important; text-align: justify; text-justify: inter-word; }
+    div[data-testid="stRadio"] input[type="radio"] { accent-color: var(--green) !important; }
+    section[data-testid="stSidebar"], div[data-testid="stSidebar"] { background: #f7f9fa; }
     .dpia-sidebar-title { margin: 0 0 .2rem; color: var(--green); font-size: 1.35rem; line-height: 1.15; }
     .dpia-sidebar-description { margin: 0 0 1rem; color: var(--muted); font-size: .86rem; line-height: 1.4; }
     .dpia-sidebar-nav { display: flex; flex-direction: column; gap: .45rem; }
+    section[data-testid="stSidebar"] a.dpia-nav-card,
     div[data-testid="stSidebar"] a.dpia-nav-card {
         box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        width: 100%;
+        display: flex !important;
+        align-items: center !important;
+        width: 100% !important;
         min-height: 2.75rem;
-        padding: .62rem .7rem;
-        border: 1px solid var(--line);
-        border-radius: .35rem;
-        background: #ffffff;
-        color: var(--green);
-        font-size: .91rem;
-        font-weight: 650;
-        line-height: 1.25;
-        text-decoration: none;
-        overflow-wrap: anywhere;
+        padding: .62rem .7rem !important;
+        border: 1px solid var(--line) !important;
+        border-radius: .35rem !important;
+        background: #ffffff !important;
+        color: var(--green) !important;
+        font-size: .91rem !important;
+        font-weight: 650 !important;
+        line-height: 1.25 !important;
+        text-decoration: none !important;
+        overflow-wrap: anywhere !important;
+        white-space: normal !important;
         transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease;
     }
+    section[data-testid="stSidebar"] a.dpia-nav-card:hover,
     div[data-testid="stSidebar"] a.dpia-nav-card:hover {
-        background: var(--pale);
-        border-color: var(--green);
-        color: var(--green);
+        background: var(--pale) !important;
+        border-color: var(--green) !important;
+        color: var(--green) !important;
     }
+    section[data-testid="stSidebar"] a.dpia-nav-card:focus-visible,
     div[data-testid="stSidebar"] a.dpia-nav-card:focus-visible {
         outline: 3px solid #8bb8a0;
         outline-offset: 2px;
-        background: var(--pale);
-        border-color: var(--green);
+        background: var(--pale) !important;
+        border-color: var(--green) !important;
     }
+    body:has(#section-01:target) section[data-testid="stSidebar"] a[href="#section-01"],
+    body:has(#section-02:target) section[data-testid="stSidebar"] a[href="#section-02"],
+    body:has(#section-03:target) section[data-testid="stSidebar"] a[href="#section-03"],
+    body:has(#section-04:target) section[data-testid="stSidebar"] a[href="#section-04"],
+    body:has(#section-05:target) section[data-testid="stSidebar"] a[href="#section-05"],
+    body:has(#section-06:target) section[data-testid="stSidebar"] a[href="#section-06"],
+    body:has(#section-06a:target) section[data-testid="stSidebar"] a[href="#section-06a"],
+    body:has(#section-07:target) section[data-testid="stSidebar"] a[href="#section-07"],
+    body:has(#section-08:target) section[data-testid="stSidebar"] a[href="#section-08"],
+    body:has(#section-09:target) section[data-testid="stSidebar"] a[href="#section-09"],
+    body:has(#section-10:target) section[data-testid="stSidebar"] a[href="#section-10"],
+    body:has(#section-10a:target) section[data-testid="stSidebar"] a[href="#section-10a"],
     body:has(#section-01:target) div[data-testid="stSidebar"] a[href="#section-01"],
     body:has(#section-02:target) div[data-testid="stSidebar"] a[href="#section-02"],
     body:has(#section-03:target) div[data-testid="stSidebar"] a[href="#section-03"],
@@ -95,9 +116,9 @@ st.markdown(
     body:has(#section-09:target) div[data-testid="stSidebar"] a[href="#section-09"],
     body:has(#section-10:target) div[data-testid="stSidebar"] a[href="#section-10"],
     body:has(#section-10a:target) div[data-testid="stSidebar"] a[href="#section-10a"] {
-        background: var(--pale);
-        border-color: var(--green);
-        box-shadow: inset .25rem 0 0 var(--green);
+        background: var(--pale) !important;
+        border-color: var(--green) !important;
+        box-shadow: inset .25rem 0 0 var(--green) !important;
     }
     @media (max-width: 900px) {
         .block-container { padding-left: .75rem; padding-right: .75rem; }
@@ -398,9 +419,9 @@ choice_row(
     "Choose the fact that approximates to your assessment of risk<br><br>NOTE: Under NDP Act-GAID Ultimate or decisive credential means any information such as a password or a token. Once provided, it completes a transaction such as opening an email account, access to bank account or access to secure records.",
     "Degree of risk",
     [
-        "REMOTE – because personally identifiable information is: lawfully in the public domain/it is limited to nominal contact information (name, phone number and email address)/contains no sensitive personal data/adequate measures have been put in place to guarantee its Confidentiality, Integrity and Availability and it contains no decisive or ultimate credential for authenticating valuable transactions. Mark here if this is your choice",
-        "POSSIBLE - it contains decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through extra-ordinary measures. Extra-Ordinary measures are measures that are beyond the state of the art or contained in directives given under public interest to address a clear and present danger or measures given under vital interest of a data subject or a third party. Mark here if this is your choice:",
-        "PROBABLE - because it involves covert or over access to personally identifiable information. May or may not contain decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through simple or complex measures. Simple or complex measures are measures that are available through existing software or through directives that are issued under a routine legal obligation. Mark here if this is your choice:",
+        "**REMOTE** – because personally identifiable information is: lawfully in the public domain/it is limited to nominal contact information (name, phone number and email address)/contains no sensitive personal data/adequate measures have been put in place to guarantee its Confidentiality, Integrity and Availability and it contains no decisive or ultimate credential for authenticating valuable transactions. Mark here if this is your choice",
+        "**POSSIBLE** - it contains decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through extra-ordinary measures. Extra-Ordinary measures are measures that are beyond the state of the art or contained in directives given under public interest to address a clear and present danger or measures given under vital interest of a data subject or a third party. Mark here if this is your choice:",
+        "**PROBABLE** - because it involves covert or over access to personally identifiable information. May or may not contain decisive or ultimate credential for authenticating valuable transactions. PII may be accessed through simple or complex measures. Simple or complex measures are measures that are available through existing software or through directives that are issued under a routine legal obligation. Mark here if this is your choice:",
     ],
     horizontal=False,
 )
@@ -411,9 +432,9 @@ choice_row(
     "Choose the fact that approximates to your assessment of harm to data subjects.",
     "Severity of harm",
     [
-        "MARGINAL OR LOW – because the data processing does not involve sensitive personal data. The processing may not create any avenue through which the data subject may lose his or her life or livelihoods. Mark here if this is your choice:",
-        "SIGNIFICANT OR MODERATE – because the data processing involves sensitive personal data or the processing may create avenue through which the data subject may lose some marginal fraction of his or her valuables. Mark here if this is your choice:",
-        "GRAVE OR EXTREME OR ENORMOUS - because the data processing involves sensitive personal data, ultimate or decisive credentials. The processing may create an avenue through which the data subject may lose her life, all or substantial part of his or her livelihood. Mark here if this is your choice:",
+        "**MARGINAL OR LOW** – because the data processing does not involve sensitive personal data. The processing may not create any avenue through which the data subject may lose his or her life or livelihoods. Mark here if this is your choice:",
+        "**SIGNIFICANT OR MODERATE** – because the data processing involves sensitive personal data or the processing may create avenue through which the data subject may lose some marginal fraction of his or her valuables. Mark here if this is your choice:",
+        "**GRAVE OR EXTREME OR ENORMOUS** - because the data processing involves sensitive personal data, ultimate or decisive credentials. The processing may create an avenue through which the data subject may lose her life, all or substantial part of his or her livelihood. Mark here if this is your choice:",
     ],
     horizontal=False,
 )
