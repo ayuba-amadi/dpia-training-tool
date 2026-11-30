@@ -62,6 +62,10 @@ def _state_value(item: dict[str, Any], state: dict[str, Any]) -> str:
     if kind == "status":
         message = _plain(item.get("message", ""))
         return message if "Not applicable" in message else ""
+    if kind == "status_details":
+        message = _plain(item.get("message", ""))
+        rationale = _plain(state.get(item.get("key", ""), ""))
+        return "\n".join(part for part in (message, rationale) if part)
     value = state.get(item.get("key", ""), "")
     if isinstance(value, list):
         rows = []
@@ -307,6 +311,7 @@ def generate_pdf(sections: list[dict[str, Any]], state: dict[str, Any]) -> bytes
                 instruction = _plain(item.get("instruction", ""))
                 row_index = len(data)
                 data.append([_pdf_paragraph("ASSESSMENT\n" + instruction, assess_style), "", ""])
+                assessment_rows.append(row_index)
                 spans.append(("SPAN", (0, row_index), (2, row_index)))
                 answer = _state_value(item, state)
                 data.append(["", _pdf_paragraph("Assessment response", prompt_style), _pdf_paragraph(answer, body_style)])
