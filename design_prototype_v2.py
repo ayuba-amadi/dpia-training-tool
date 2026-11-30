@@ -467,6 +467,16 @@ st.markdown(
         text-align: left;
     }
     .export-panel p { margin: .3rem 0 0; }
+    @media (min-width: 901px) {
+        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+            transform: translateY(-2rem) !important;
+        }
+    }
+    @media (max-width: 900px) {
+        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+            transform: none !important;
+        }
+    }
         </style>
     """,
     unsafe_allow_html=True,
