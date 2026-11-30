@@ -300,6 +300,7 @@ def generate_pdf(sections: list[dict[str, Any]], state: dict[str, Any]) -> bytes
             [_pdf_paragraph("S/N", col_style), _pdf_paragraph("WHAT TO NOTE", col_style), _pdf_paragraph("MATERIAL INFORMATION", col_style)],
         ]
         spans = [("SPAN", (1, 0), (2, 0))]
+        assessment_rows = []
         for item in part.get("rows", []):
             kind = item.get("kind", "text")
             if kind == "assessment":
@@ -332,10 +333,8 @@ def generate_pdf(sections: list[dict[str, Any]], state: dict[str, Any]) -> bytes
             ("BACKGROUND", (0, 2), (-1, -1), colors.white),
             ("BACKGROUND", (0, 0), (0, 0), colors.HexColor("#" + GREEN)),
         ] + spans
-        for idx, item in enumerate(part.get("rows", []), start=2):
-            if item.get("kind") == "assessment":
-                style.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#" + YELLOW)))
-                idx += 2
+        for idx in assessment_rows:
+            style.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#" + YELLOW)))
         tbl.setStyle(TableStyle(style))
         story.extend([tbl, Spacer(1, 5)])
     def page_footer(canvas, _doc):
