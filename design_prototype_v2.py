@@ -4,18 +4,36 @@ Run with:
     streamlit run design_prototype_v2.py
 
 This is a visual training prototype for Schedule 4 Sections 01 through 10A. It does
-not save, score, export, file, approve, or provide legal advice.
+not save, score, file, approve, or provide legal advice.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from html import escape
+from io import BytesIO
+from pathlib import Path
 import re
 
 import streamlit as st
+from docx import Document
+from docx.enum.table import WD_ROW_HEIGHT_RULE
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Inches, Mm, Pt
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.table import Table as DocxTable
+from docx.text.paragraph import Paragraph as DocxParagraph
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfgen import canvas
 
 
 st.set_page_config(
-    page_title="DPIA Demo — Schedule 4",
+    page_title="Data Privacy Impact Assessment",
     page_icon="▦",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -25,27 +43,27 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    :root { --ink: #17212b; --muted: #52606d; --line: #82998a; --green: #245f49; --pale: #f3f5dc; --assessment: #f7f1c9; }
+    :root { --ink: #000000; --muted: #404040; --line: #000000; --green: #e2efda; --pale: #fff2cc; --assessment: #fff2cc; }
     .stApp { background: #ffffff; color: var(--ink); }
     .block-container { max-width: 1500px; padding-top: 1.15rem; padding-bottom: 4rem; }
     section[data-testid="stSidebar"] .block-container { padding-top: 1.15rem !important; }
-    h1, h2, h3 { color: var(--green); letter-spacing: -0.02em; }
-    .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: var(--green); font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
+    h1, h2, h3 { color: #000; letter-spacing: -0.02em; }
+    .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: #000; font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
     .section-table { margin-top: 2rem; }
     html, body, [data-testid="stAppViewContainer"] { scroll-padding-top: 4.5rem; }
     #section-01, #section-02, #section-03, #section-04, #section-05, #section-06, #section-06a, #section-07, #section-08, #section-09, #section-10, #section-10a { scroll-margin-top: 4.5rem; }
-    .section-title { box-sizing: border-box; width: 100%; min-height: 2.8rem; display: flex; align-items: center; justify-content: center !important; background: var(--green); color: white; font-weight: 700; font-size: 14pt !important; line-height: 1.25; padding: .65rem .8rem; text-align: center !important; overflow-wrap: anywhere; }
+    .section-title { box-sizing: border-box; width: 100%; min-height: 2.8rem; display: flex; align-items: center; justify-content: center !important; background: var(--green); color: #000; font-weight: 700; font-size: 14pt !important; line-height: 1.25; padding: .65rem .8rem; text-align: center !important; overflow-wrap: anywhere; }
     .section-title span, .column-head span, .sn span { display: block; width: 100%; text-align: center !important; }
-    .column-head { box-sizing: border-box; width: 100%; background: var(--pale); color: var(--green); font-weight: 700; font-size: 12pt !important; min-height: 2.45rem; padding: .62rem .8rem; display: flex; align-items: center; justify-content: center !important; text-align: center !important; }
+    .column-head { box-sizing: border-box; width: 100%; background: var(--pale); color: #000; font-weight: 700; font-size: 12pt !important; min-height: 2.45rem; padding: .62rem .8rem; display: flex; align-items: center; justify-content: center !important; text-align: center !important; }
     .column-head p, .section-title p { margin: 0; }
     .prompt, .assessment, .ratio-label, .stMarkdown, .stCaption { font-size: 12pt; }
     .prompt { box-sizing: border-box; width: 100%; padding: .45rem .7rem; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; word-break: normal; white-space: normal; text-align: justify; text-justify: inter-word; }
     .sn { box-sizing: border-box; width: 100%; min-height: 3rem; display: flex; align-items: center; justify-content: center !important; font-weight: 700; color: var(--green); padding: .45rem .35rem; text-align: center !important; font-size: 12pt !important; }
     .row-rule { display: none; }
-    .assessment { background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; overflow-wrap: anywhere; text-align: justify; text-justify: inter-word; }
-    .assessment-title { font-weight: 700; color: var(--green); margin-bottom: .35rem; font-size: 12pt; }
-    .ratio-label { font-weight: 700; color: var(--green); padding: .65rem .7rem; }
+    .assessment { box-sizing: border-box; width: 100%; background: var(--assessment); border: 1px solid var(--line); padding: .75rem .85rem; margin-top: 1rem; line-height: 1.45; overflow-wrap: anywhere; text-align: justify; text-justify: inter-word; }
+    .assessment-title { font-weight: 700; color: #000; margin-bottom: .35rem; font-size: 12pt; text-align: center; }
+    .ratio-label { font-weight: 700; color: #000; padding: .65rem .7rem; }
     /* Streamlit columns form the table cells. Remove their built-in gutters and close every cell edge. */
     div[data-testid="stHorizontalBlock"] { --column-gap: 0rem !important; display: flex !important; align-items: stretch !important; gap: 0rem !important; column-gap: 0rem !important; row-gap: 0rem !important; }
     div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { box-sizing: border-box; display: flex !important; flex-direction: column !important; align-self: stretch !important; border: 1px solid var(--line) !important; border-radius: 0 !important; min-width: 0; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
@@ -129,8 +147,8 @@ st.markdown(
     }
     @media (max-width: 900px) {
         .block-container { padding-left: .75rem; padding-right: .75rem; }
-        div[data-testid="stHorizontalBlock"] { flex-direction: column !important; align-items: stretch !important; }
-        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; border: 1px solid var(--line) !important; border-radius: 0 !important; }
+        div[data-testid="stHorizontalBlock"] { flex-direction: row !important; align-items: stretch !important; }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { min-width: 0 !important; border: 1px solid var(--line) !important; border-radius: 0 !important; }
     }
 
     /* Tight, continuous Schedule 4 table grid and safe wrapping across all rows. */
@@ -377,6 +395,97 @@ st.markdown(
             border: 2px solid var(--line) !important;
         }
     }
+
+    /* Production grid override: one shared edge, a true header/content separator,
+       safe title clearance, and no selectors outside the main Schedule 4 form. */
+    main[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
+        padding-top: 3.5rem !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        box-sizing: border-box !important;
+        padding-top: 3.5rem !important;
+        transform: none !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-top: -2px !important;
+        overflow: visible !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) {
+        margin-top: 1.4rem !important;
+        border: 0 !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(#section-01) {
+        margin-top: 0 !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        border: 2px solid var(--line) !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:not(:last-child) {
+        border-right-width: 0 !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.column-head) > div[data-testid="stColumn"] {
+        border-bottom: 2px solid var(--line) !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"] {
+        border: 2px solid var(--line) !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"]:not(:last-child) {
+        border-right-width: 0 !important;
+    }
+    main[data-testid="stMain"] [data-testid="stElementContainer"]:has(.assessment) {
+        padding-bottom: 0 !important;
+    }
+    main[data-testid="stMain"] .prompt,
+    main[data-testid="stMain"] .choice-descriptions,
+    main[data-testid="stMain"] .assessment,
+    main[data-testid="stMain"] .ratio-label {
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+    }
+    main[data-testid="stMain"] div[data-testid="stColumn"] div[data-testid="stTextArea"],
+    main[data-testid="stMain"] div[data-testid="stColumn"] div[data-testid="stNumberInput"],
+    main[data-testid="stMain"] div[data-testid="stColumn"] div[data-testid="stSelectbox"],
+    main[data-testid="stMain"] div[data-testid="stColumn"] div[data-testid="stRadio"],
+    main[data-testid="stMain"] div[data-testid="stColumn"] div[data-testid="stDataEditor"] {
+        width: calc(100% - 1.2rem) !important;
+        max-width: calc(100% - 1.2rem) !important;
+        margin: .5rem .6rem !important;
+    }
+    .export-panel {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 1.5rem 0 .75rem;
+        padding: .9rem 1rem;
+        border: 2px solid var(--green);
+        background: #f7f9fa;
+        color: var(--ink);
+        font-size: 12pt;
+        line-height: 1.45;
+    }
+    @media (max-width: 900px) {
+        main[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
+            padding-top: 3.75rem !important;
+        }
+        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+            padding-top: 3.75rem !important;
+        }
+        main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
+            flex-direction: row !important;
+            align-items: stretch !important;
+        }
+        main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            min-width: 0 !important;
+            width: auto !important;
+        }
+        .prompt, .sn, .column-head, .section-title { padding-inline: .42rem !important; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -384,12 +493,12 @@ st.markdown(
 
 
 def table_header(anchor: str, number: str, heading: str) -> None:
-    section_number, section_heading = st.columns([0.10, 0.90], gap=None, border=True)
+    section_number, section_heading = st.columns([0.07, 0.93], gap=None, border=True)
     with section_number:
         st.markdown(f'<div id="{anchor}" class="section-title"><span>{number}</span></div>', unsafe_allow_html=True)
     with section_heading:
         st.markdown(f'<div class="section-title"><span>{heading}</span></div>', unsafe_allow_html=True)
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     for column, label in zip((left, middle, right), ("S/N", "WHAT TO NOTE", "MATERIAL INFORMATION")):
         with column:
             st.markdown(f'<div class="column-head"><span>{label}</span></div>', unsafe_allow_html=True)
@@ -407,7 +516,7 @@ def prompt_markup(prompt: str) -> str:
 
 
 def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -417,7 +526,7 @@ def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None
 
 
 def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -441,7 +550,7 @@ def choice_row(
     horizontal: bool = True,
     option_labels: list[str] | None = None,
 ) -> str | None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -483,7 +592,7 @@ def choice_with_details_row(
     *,
     height: int = 100,
 ) -> str | None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -495,7 +604,7 @@ def choice_with_details_row(
 
 
 def status_row(prompt: str, message: str, *, information: bool = False) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown('<div class="sn"><span></span></div>', unsafe_allow_html=True)
     with middle:
@@ -509,18 +618,467 @@ def status_row(prompt: str, message: str, *, information: bool = False) -> None:
 
 def assessment_block(instruction: str, key: str) -> None:
     st.markdown(f'<div class="assessment"><div class="assessment-title">ASSESSMENT</div>{instruction}</div>', unsafe_allow_html=True)
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
-    with right:
-        st.text_area("Assessment narrative", height=130, label_visibility="collapsed", key=f"{key}.assessment")
-    ratio_left, ratio_middle, ratio_right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
-    with ratio_middle:
+    st.text_area(" ", height=130, label_visibility="collapsed", key=f"{key}.assessment")
+    ratio_left, ratio_right = st.columns([0.82, 0.18], gap=None, border=True)
+    with ratio_left:
         st.markdown('<div class="ratio-label">RATIO (If applicable)</div>', unsafe_allow_html=True)
     with ratio_right:
         st.selectbox("Ratio", ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], index=0, label_visibility="collapsed", key=f"{key}.ratio")
 
 
+def ratio_block(key: str) -> None:
+    left, right = st.columns([0.82, 0.18], gap=None, border=True)
+    with left:
+        st.markdown('<div class="ratio-label">RATIO (If applicable)</div>', unsafe_allow_html=True)
+    with right:
+        st.selectbox("Ratio", ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], index=0, label_visibility="collapsed", key=f"{key}.ratio")
+
+
+LONG_RESPONSE_CHARACTER_THRESHOLD = 145
+
+
+def _state_text(state: object, key: str) -> str:
+    value = state.get(key) if hasattr(state, "get") else None
+    return "" if value is None else str(value).strip()
+
+
+def _choice_and_detail(state: object, choice_key: str, detail_key: str) -> str:
+    choice = _state_text(state, choice_key)
+    detail = _state_text(state, detail_key)
+    return "\n\n".join(part for part in (choice, detail) if part)
+
+
+def _editor_text(state: object, key: str) -> str:
+    value = state.get(key) if hasattr(state, "get") else None
+    if value is None:
+        return ""
+    if hasattr(value, "to_dict"):
+        records = value.to_dict("records")
+    elif isinstance(value, list):
+        records = value
+    else:
+        return str(value).strip()
+    rows = []
+    for record in records:
+        parts = [f"{column}: {str(cell).strip()}" for column, cell in record.items() if str(cell).strip()]
+        if parts:
+            rows.append(" | ".join(parts))
+    return "\n".join(rows)
+
+
+def _selected(value: str, prefix: str) -> str:
+    return "X" if value.upper().startswith(prefix.upper()) else ""
+
+
+def build_report_values(state: object) -> dict[str, str]:
+    """Map session-only controls to clean Schedule 4 output values."""
+    risk = _state_text(state, "Degree of risk")
+    risk_reasons = _state_text(state, "Degree of risk reasons")
+    harm = _state_text(state, "Severity of harm")
+    harm_reasons = _state_text(state, "Severity of harm reasons")
+    final = _state_text(state, "Final assessment")
+    review = _state_text(state, "Frequency of review")
+    cross_border = _state_text(state, "Transfer outside Nigeria")
+    transfer_legal = _state_text(state, "Transfer legal justification")
+    if not transfer_legal:
+        transfer_legal = _state_text(state, "Transfer legal justification rationale")
+
+    values = {
+        "01.01": _state_text(state, "General background response"),
+        "01.01_evidence": "",
+        "01.ASSESSMENT": _state_text(state, "section-01.assessment"),
+        "01.RATIO": _state_text(state, "section-01.ratio"),
+        "02.01": _state_text(state, "Processing mode"),
+        "02.02": _state_text(state, "Areas or types of data"),
+        "02.03": _state_text(state, "Data subjects"),
+        "02.04": _choice_and_detail(state, "Scope risk", "Scope risk details"),
+        "02.05": _choice_and_detail(state, "Third-party involvement", "Third-party details"),
+        "02.06": _state_text(state, "Cross-border transfer"),
+        "02.07": transfer_legal,
+        "02.08": _state_text(state, "Potential risks"),
+        "02.09": _state_text(state, "Specific data types"),
+        "02.10": _state_text(state, "Estimated affected people"),
+        "02.11": _state_text(state, "Comparable situation reference"),
+        "02.ASSESSMENT": _state_text(state, "section-02.assessment"),
+        "02.RATIO": _state_text(state, "section-02.ratio"),
+        "03.01": _state_text(state, "Lawful basis and reasons"),
+        "03.02": _state_text(state, "Prior relationship and data subjects"),
+        "03.ASSESSMENT": _state_text(state, "section-03.assessment"),
+        "03.RATIO": _state_text(state, "section-03.ratio"),
+        "04.01": _state_text(state, "Essential processing method"),
+        "04.02": _state_text(state, "Direct contribution to goal"),
+        "04.03": _state_text(state, "Security and privacy"),
+        "04.04": _state_text(state, "Democratic data-protection practices"),
+        "04.05": _state_text(state, "Alternative methods considered"),
+        "04.06": _state_text(state, "Why other methods would not be effective"),
+        "04.ASSESSMENT": _state_text(state, "section-04.assessment"),
+        "04.RATIO": _state_text(state, "section-04.ratio"),
+        "05.01": _state_text(state, "Stakeholder consultation response"),
+        "05.02": "",
+        "05.ASSESSMENT": _state_text(state, "section-05.assessment"),
+        "05.RATIO": _state_text(state, "section-05.ratio"),
+        "06.01": _state_text(state, "Vulnerability assessment response"),
+        "06.02": "",
+        "06.03": "",
+        "06.04": "",
+        "06.05": "",
+        "06.ASSESSMENT": _state_text(state, "section-06.assessment"),
+        "06.RATIO": _state_text(state, "section-06.ratio"),
+        "06A.RATIO": _state_text(state, "section-06a.ratio"),
+        "06.RISK.REMOTE": _selected(risk, "REMOTE"),
+        "06.RISK.POSSIBLE": _selected(risk, "POSSIBLE"),
+        "06.RISK.PROBABLE": _selected(risk, "PROBABLE"),
+        "06.RISK.REASONS": risk_reasons,
+        "06.RISK.VALUE": risk,
+        "06.RISK.REASONS_IF_REMOTE": risk_reasons if risk.upper().startswith("REMOTE") else "",
+        "06.RISK.REASONS_IF_POSSIBLE": risk_reasons if risk.upper().startswith("POSSIBLE") else "",
+        "06.RISK.REASONS_IF_PROBABLE": risk_reasons if risk.upper().startswith("PROBABLE") else "",
+        "06.HARM.MARGINAL": _selected(harm, "MARGINAL"),
+        "06.HARM.SIGNIFICANT": _selected(harm, "SIGNIFICANT"),
+        "06.HARM.GRAVE": _selected(harm, "GRAVE"),
+        "06.HARM.REASONS": harm_reasons,
+        "06.HARM.VALUE": harm,
+        "06.HARM.REASONS_IF_MARGINAL": harm_reasons if harm.upper().startswith("MARGINAL") else "",
+        "06.HARM.REASONS_IF_SIGNIFICANT": harm_reasons if harm.upper().startswith("SIGNIFICANT") else "",
+        "06.HARM.REASONS_IF_GRAVE": harm_reasons if harm.upper().startswith("GRAVE") else "",
+        "07.01": _state_text(state, "Potential disparate outcomes response"),
+        "07.02": "",
+        "07.03": "",
+        "07.ASSESSMENT": _state_text(state, "section-07.assessment"),
+        "07.RATIO": _state_text(state, "section-07.ratio"),
+        "08.01": cross_border,
+        "08.02": _state_text(state, "Transfer countries"),
+        "08.03": _state_text(state, "Cross-border legal justification"),
+        "08.04": _state_text(state, "Country without adequacy decision"),
+        "08.05": _state_text(state, "Legal and technical safeguards"),
+        "08.06": _choice_and_detail(state, "Non-citizen data protection rights", "Non-citizen rights explanation or source"),
+        "08.07": _choice_and_detail(state, "Systemic discrimination", "Systemic discrimination evidence note"),
+        "08.08": _state_text(state, "Additional applicable laws"),
+        "08.09": _state_text(state, "Data subject grievance redress"),
+        "08.10": _state_text(state, "Data sovereignty considerations"),
+        "08.11": _state_text(state, "National norms and public data impacts"),
+        "08.12": _state_text(state, "Public good and national norms guidance response"),
+        "08.13": _state_text(state, "Cross-border data security risks"),
+        "08.NOT_APPLICABLE_RATIONALE": _state_text(state, "Section 08 not applicable rationale"),
+        "08.ASSESSMENT": _state_text(state, "section-08.assessment"),
+        "08.RATIO": _state_text(state, "section-08.ratio"),
+        "09.01": _state_text(state, "Principles and rights evaluation"),
+        "09.02": "",
+        "09.03": "",
+        "09.04": _choice_and_detail(state, "NDPC accountability", "NDPC accountability explanation"),
+        "09.ASSESSMENT": _state_text(state, "section-09.assessment"),
+        "09.RATIO": _state_text(state, "section-09.ratio"),
+        "10.01": _editor_text(state, "Identified risks"),
+        "10.02": _editor_text(state, "Minimum-necessary mitigations"),
+        "10.03": _state_text(state, "Insurance and liability response"),
+        "10.04": _state_text(state, "Commitment to fixing remaining problems"),
+        "10.05": _state_text(state, "Sandbox evaluation"),
+        "10.ASSESSMENT": _state_text(state, "section-10.assessment"),
+        "10.RATIO": _state_text(state, "section-10.ratio"),
+        "10.FINAL": final,
+        "10.REVIEW": review,
+        "10.REVIEW.REASONS": _state_text(state, "Review frequency reasons"),
+        "10.FINAL.GO_AHEAD": _selected(final, "GO AHEAD"),
+        "10.FINAL.MODIFY": _selected(final, "MODIFY DATA PROCESSING"),
+        "10.FINAL.STOP": _selected(final, "STOP DATA PROCESSING"),
+        "10.REVIEW.MONTHLY": "X" if review == "Monthly" else "",
+        "10.REVIEW.BI_MONTHLY": "X" if review == "Bi-Monthly" else "",
+        "10.REVIEW.QUARTERLY": "X" if review == "Quarterly" else "",
+        "10.REVIEW.2_TIMES_IN_A_YEAR": "X" if review == "2 Times in a Year" else "",
+        "10.REVIEW.ANNUALLY": "X" if review == "Annually" else "",
+        "10.REVIEW.ONCE_IN_2_YEARS": "X" if review == "Once in 2 Years" else "",
+        "10.REVIEW.ONCE_IN_THE_LIFECYCLE_OF_THE_DATA_PROCESSING": "X" if review == "Once in the lifecycle of the Data Processing" else "",
+        "10.REVIEW.REASONS": _state_text(state, "Review frequency reasons"),
+        "not_applicable_map_ids": "Section 08 follow-up responses are not applicable." if cross_border == "No" else "",
+        "unanswered_map_ids": "Unanswered response fields remain blank in this training draft.",
+    }
+    return values
+
+
+def _iter_table_paragraphs(table: DocxTable):
+    seen_cells: set[int] = set()
+    for row in table.rows:
+        for cell in row.cells:
+            cell_id = id(cell._tc)
+            if cell_id in seen_cells:
+                continue
+            seen_cells.add(cell_id)
+            yield from cell.paragraphs
+            for nested in cell.tables:
+                yield from _iter_table_paragraphs(nested)
+
+
+def _iter_all_paragraphs(document: Document):
+    yield from document.paragraphs
+    for table in document.tables:
+        yield from _iter_table_paragraphs(table)
+    for section in document.sections:
+        for part in (section.header, section.footer):
+            yield from part.paragraphs
+            for table in part.tables:
+                yield from _iter_table_paragraphs(table)
+
+
+def _is_long_response(text: str) -> bool:
+    return len(re.sub(r"\s+", " ", text).strip()) > LONG_RESPONSE_CHARACTER_THRESHOLD
+
+
+def _insert_paragraph_after(paragraph: DocxParagraph, text: str) -> DocxParagraph:
+    new_element = OxmlElement("w:p")
+    if paragraph._p.pPr is not None:
+        new_element.append(deepcopy(paragraph._p.pPr))
+    paragraph._p.addnext(new_element)
+    new_paragraph = DocxParagraph(new_element, paragraph._parent)
+    new_paragraph.add_run(text)
+    return new_paragraph
+
+
+OUTPUT_SECTIONS = [
+    ("01", "GENERAL BACKGROUND", [("01.01", "Highlight the central work of the organisation, for processing of personal data and the major reasons for carrying out a DPIA.", "General background response")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required. E.g. if lack of material information on purpose limitation should make the processing score low in this particular metric on the scale of 1 to 10."),
+    ("02", "NATURE OF ENVISAGED (OR ONGOING) PROCESSING:", [("02.01", "Will data be processed automatically (e.g. by software) or manually (e.g. by people)?", "Processing mode"), ("02.02", "What specific areas or types of data will be processed (e.g. customer data, employee data)?", "Areas or types of data"), ("02.03", "Who will this data be about (e.g. all customers, specific employee groups)?", "Data subjects"), ("02.04", "Is there a risk of the processing exceeding this intended scope?", "Scope risk"), ("02.05", "Will any third-party companies be involved in processing the data?", "Third-party involvement"), ("02.06", "Will this processing involve sending data to other countries (cross-border transfers)?", "Cross-border transfer"), ("02.07", "If data is transferred, what legal justification exists (e.g. contractual safeguard)?", "Transfer legal justification"), ("02.08", "Considering the processing method and data types, what are the potential risks to data subjects (e.g. unauthorised access, discrimination)?", "Potential risks"), ("02.09", "What specific types of data will be processed (e.g., names, email addresses, financial data)?", "Specific data types"), ("02.10", "How many people will be affected by this data processing (estimated number)?", "Estimated affected people"), ("02.11", "You can reference similar situations if there are no existing numbers.", "Comparable situation reference")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to10) in relation to what is reasonably required."),
+    ("03", "THE LAWFUL BASIS AND CONTEXT OF PROCESSING", [("03.01", "State the lawful basis for processing personal data such as consent, legal obligation, vital interest, legitimate interest and public interest. Give reasons for choosing your lawful basis for the processing.", "Lawful basis and reasons"), ("03.02", "Additional information as to any prior relationship with the data subject will be helpful. Describe the class of data subjects targeted by the processing.", "Prior relationship and data subjects")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("04", "NECESSITY AND PROPORTIONALITY:", [("04.01", "Explain why the chosen processing method is essential for achieving the legal reason you have for using the data.", "Essential processing method"), ("04.02", "Briefly explain how it directly helps you achieve your goal.", "Direct contribution to goal"), ("04.03", "Describe how you will keep data secure and respect people’s privacy while processing it.", "Security and privacy"), ("04.04", "Mention practices common in democratic societies for data protection.", "Democratic data-protection practices"), ("04.05", "Briefly state if you considered alternative methods.", "Alternative methods considered"), ("04.06", "Explain why these other methods would not be effective in achieving your legal purpose.", "Why other methods would not be effective")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("05", "CONSULTATION OF STAKEHOLDERS:", [("05.01", "Who are the stakeholders? The data subjects, Nigeria Data Protection Commission and the internal managers of the data processing. You may rely on surveys, carry out assessment, review instructions from Original Equipment Manufacturers and where necessary interact with them. Seek information as to data Confidentiality, Integrity and Availability.", "Stakeholder consultation response")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("06", "IDENTIFIED/POTENTIAL VULNERABILITIES", [("06.01", "Account for every possible risk including but not limited to possible inadvertence on the part of data subjects. State the risks to Data Confidentiality, Integrity and Availability. State the Data Subjects’ Vulnerability Indexes (DSVI) under the NDP ACT-GAID that may apply in the processing. Examine efficiency or promptness in remediation process for data subjects and disaster recovery. Examine the technical capacity of persons involved in data processing.", "Vulnerability assessment response")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("06A", "DEGREE OF RISK AND POTENTIAL HARM TO DATA SUBJECTS - TAKING INTO CONSIDERATION THE PROTOCOLS TO BE FOLLOWED IN THE PROCESSING.", [("06.RISK", "Choose the fact that approximates to your assessment of risk. NOTE: Under NDP Act-GAID Ultimate or decisive credential means any information such as a password or a token.", "Degree of risk"), ("06.RISK.REASONS", "Give succinct and cogent reasons for your choice:", "Degree of risk reasons"), ("06.HARM", "Choose the fact that approximates to your assessment of harm to data subjects.", "Severity of harm"), ("06.HARM.REASONS", "Give succinct and cogent reasons for your choice:", "Severity of harm reasons")], ""),
+    ("07", "POTENTIAL DISPARATE OUTCOMES:", [("07.01", "Consider how data processing might intersect with other rights, particularly the right to human dignity. How can you mitigate risks to these rights?", "Potential disparate outcomes response")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("08", "CROSS-BORDER DATA TRANSFER", [("08.01", "Will Data Be Transferred Outside Nigeria?", "Transfer outside Nigeria"), ("08.02", "If yes, specify the countries where the data may be transferred.", "Transfer countries"), ("08.03", "Indicate the legal justification for transferring data under Sections 41-42 of the NDP Act.", "Cross-border legal justification"), ("08.04", "If transferring to a country in respect of which the Commission has not made an adequacy decision.", "Country without adequacy decision"), ("08.05", "Briefly describe the legal and technical safeguards in place to protect human rights in those countries.", "Legal and technical safeguards"), ("08.06", "Mention if non-citizens have the same data protection rights as citizens in those countries.", "Non-citizen data protection rights"), ("08.07", "Indicate if there are documented instances of systemic discrimination against vulnerable groups.", "Systemic discrimination"), ("08.08", "List any other relevant data protection laws or regulations that apply to the transfer.", "Additional applicable laws"), ("08.09", "Describe the specific mechanisms for data subjects to address any grievances related to data transfer.", "Data subject grievance redress"), ("08.10", "Explain the effectiveness of data sovereignty principles (keeping data within Nigeria) in this specific case.", "Data sovereignty considerations"), ("08.11", "State if the processing may adversely impact national norms/initiatives or public good.", "National norms and public data impacts"), ("08.12", "For guidance on public good and national norms see Fundamental Objectives and Directive Principles of State Policy, Chapter II of the Constitution of the Federal Republic of Nigeria, 1999.", "Public good and national norms guidance response"), ("08.13", "Assess any potential risks of data breaches in the transfer jurisdictions, considering actions by state or non-state actors.", "Cross-border data security risks"), ("08.NA", "Not applicable rationale", "Section 08 not applicable rationale")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("09", "GENERAL EVALUATION OF THE INTERPLAY OF DATA PROCESSING, PRINCIPLES OF DATA PROTECTION AND DATA SUBJECTS’ RIGHTS", [("09.01", "Itemise the principles of data protection and data subjects’ rights. State succinctly the operation of each of the principles and rights in the data processing under assessment.", "Principles and rights evaluation"), ("09.04", "It is important to state whether or not the data controller or data processor is accountable to NDPC by way of registration and by filing annual NDP Act Compliance Audit Returns.", "NDPC accountability")], "State in the column below whether or not the information available is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("10", "RECOMMENDATIONS FOR MITIGATION OF IDENTIFIED RISKS", [("10.01", "Risks — List all the potential problems identified during the DPIA related to data privacy.", "Identified risks"), ("10.02", "Mitigating Risks (Minimum Necessary) — For each risk, explain the simplest and most effective technical and organisational method you will take to reduce the risk.", "Minimum-necessary mitigations"), ("10.03", "Insurance and Liability — While insurance might help with some issues, it does not replace your responsibility for protecting data.", "Insurance and liability response"), ("10.04", "Commitment to Fixing Problems — If the measures do not completely eliminate the risk, explain how you will address problems that can still occur.", "Commitment to fixing remaining problems"), ("10.05", "Sandboxes (Optional) — Evaluate if using a sandbox to test the data processing activity before full implementation would be beneficial.", "Sandbox evaluation")], "State in the column below whether or not the information available in all the steps above is adequate. Provide succinct and cogent reasons for your assessment. Provide ratio (on the scale of 1 to 10) in relation to what is reasonably required."),
+    ("", "FINAL ASSESSMENT AND REVIEW", [("10.FINAL", "FINAL ASSESSMENT: Select the facts that best align with your assessment", "Final assessment"), ("10.REVIEW", "FREQUENCY OF REVIEW: State how frequently the DPIA should be reviewed.", "Frequency of review"), ("10.REVIEW.REASONS", "GIVE COGENT AND SUCCINCT REASONS FOR YOUR CHOICE", "Review frequency reasons")], ""),
+]
+
+
+def _output_text(values: dict[str, str], key: str) -> str:
+    return str(values.get(key, "") or "").strip()
+
+
+def _set_cell_shading(cell, fill: str) -> None:
+    props = cell._tc.get_or_add_tcPr()
+    shade = props.find(qn("w:shd")) or OxmlElement("w:shd")
+    shade.set(qn("w:fill"), fill)
+    if shade.getparent() is None:
+        props.append(shade)
+
+
+def _add_docx_text(cell, text: str, *, bold: bool = False, center: bool = False) -> None:
+    cell.text = ""
+    p = cell.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else (WD_ALIGN_PARAGRAPH.JUSTIFY if _is_long_response(text) else WD_ALIGN_PARAGRAPH.LEFT)
+    run = p.add_run(text)
+    run.bold = bold
+    run.font.name = "Times New Roman"
+    run.font.size = Pt(9)
+
+
+def generate_docx(values: dict[str, str]) -> bytes:
+    document = Document()
+    section = document.sections[0]
+    section.top_margin = Mm(20)
+    section.bottom_margin = Mm(12)
+    section.left_margin = Mm(18)
+    section.right_margin = Mm(18)
+    title = document.add_paragraph()
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    title.paragraph_format.space_after = Pt(8)
+    run = title.add_run("Data Privacy Impact Assessment")
+    run.bold = True
+    run.font.name = "Times New Roman"
+    run.font.size = Pt(16)
+    for number, heading, rows, assessment in OUTPUT_SECTIONS:
+        table = document.add_table(rows=0, cols=3)
+        table.style = "Table Grid"
+        table.autofit = False
+        widths = [0.07, 0.36, 0.57]
+        for row in table.rows:
+            for cell, width in zip(row.cells, widths):
+                cell.width = Inches(6.5 * width)
+        head = table.add_row().cells
+        head[0].merge(head[2])
+        _add_docx_text(head[0], f"{number} {heading}".strip(), bold=True, center=True)
+        _set_cell_shading(head[0], "E2EFDA")
+        headers = table.add_row().cells
+        for cell, text in zip(headers, ("S/N", "WHAT TO NOTE", "MATERIAL INFORMATION")):
+            _add_docx_text(cell, text, bold=True, center=True)
+            _set_cell_shading(cell, "FFF2CC")
+        for key, prompt, label in rows:
+            row = table.add_row()
+            row.height = Inches(0.52)
+            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+            cells = row.cells
+            for cell, width in zip(cells, widths):
+                cell.width = Inches(6.5 * width)
+            _add_docx_text(cells[0], "" if key.endswith((".NA", ".RISK", ".HARM")) else key.split(".")[-1], center=True)
+            _add_docx_text(cells[1], prompt)
+            value_key = {"06.RISK": "06.RISK.VALUE", "06.HARM": "06.HARM.VALUE", "08.NA": "08.NOT_APPLICABLE_RATIONALE"}.get(key, key)
+            _add_docx_text(cells[2], _output_text(values, value_key))
+        if assessment:
+            row = table.add_row()
+            row.height = Inches(0.62)
+            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+            cells = row.cells
+            merged = cells[0].merge(cells[2])
+            _add_docx_text(merged, "ASSESSMENT\n" + assessment, bold=False, center=False)
+            _set_cell_shading(merged, "FFF2CC")
+        elif number == "06A":
+            cells = table.add_row().cells
+            merged = cells[0].merge(cells[2])
+            _add_docx_text(merged, "RATIO (If applicable)    " + _output_text(values, "06A.RATIO"))
+            _set_cell_shading(merged, "FFF2CC")
+            row = table.add_row()
+            row.height = Inches(1.0)
+            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+            cells = row.cells
+            merged = cells[0].merge(cells[2])
+            _add_docx_text(merged, _output_text(values, f"{number}.ASSESSMENT"), center=False)
+            row = table.add_row()
+            row.height = Inches(0.28)
+            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+            cells = row.cells
+            merged = cells[0].merge(cells[2])
+            _add_docx_text(merged, "RATIO (If applicable)    " + _output_text(values, f"{number}.RATIO"))
+            _set_cell_shading(merged, "FFF2CC")
+        document.add_paragraph()
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
+
+
+def _wrap_pdf(text: str, width: float, font: str = "Times-Roman", size: float = 8.3) -> list[str]:
+    words = str(text or "").split()
+    lines, current = [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if stringWidth(candidate, font, size) <= width:
+            current = candidate
+        else:
+            if current:
+                lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines or [""]
+
+
+def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
+    """Create a source-shaped letter PDF; fillable mode adds normal AcroForm fields."""
+    output = BytesIO()
+    pdf = canvas.Canvas(output, pagesize=(612, 792), pageCompression=1)
+    pdf.setTitle("Data Privacy Impact Assessment")
+    left, right, top, bottom = 72, 540, 738, 42
+    y = top
+    field_number = 0
+
+    def new_page() -> None:
+        nonlocal y
+        pdf.showPage()
+        y = top
+
+    def ensure(height: float) -> None:
+        nonlocal y
+        if y - height < bottom:
+            new_page()
+
+    def box(x: float, y0: float, w: float, h: float, fill: str | None = None) -> None:
+        if fill:
+            pdf.setFillColor(colors.HexColor(fill))
+            pdf.rect(x, y0, w, h, fill=1, stroke=0)
+        pdf.setStrokeColor(colors.black)
+        pdf.rect(x, y0, w, h, fill=0, stroke=1)
+
+    def cell_text(text: str, x: float, y0: float, w: float, h: float, *, bold: bool = False, center: bool = False) -> None:
+        font = "Times-Bold" if bold else "Times-Roman"
+        pdf.setFont(font, 8.3)
+        lines = _wrap_pdf(text, w - 8, font, 8.3)
+        line_h = 10
+        start = y0 + h - 12
+        for index, line in enumerate(lines[:max(1, int((h - 5) / line_h))]):
+            if center:
+                pdf.drawCentredString(x + w / 2, start - index * line_h, line)
+            else:
+                pdf.drawString(x + 4, start - index * line_h, line)
+
+    pdf.setFont("Times-Bold", 16)
+    pdf.drawCentredString(306, y, "Data Privacy Impact Assessment")
+    y -= 28
+    for number, heading, rows, assessment in OUTPUT_SECTIONS:
+        ensure(55)
+        box(left, y - 22, right - left, 22, "#E2EFDA")
+        cell_text(f"{number} {heading}".strip(), left, y - 22, right - left, 22, bold=True, center=True)
+        y -= 22
+        col_x = [left, left + (right-left)*.07, left + (right-left)*.43, right]
+        header_h = 18
+        for i, text in enumerate(("S/N", "WHAT TO NOTE", "MATERIAL INFORMATION")):
+            box(col_x[i], y-header_h, col_x[i+1]-col_x[i], header_h, "#FFF2CC")
+            cell_text(text, col_x[i], y-header_h, col_x[i+1]-col_x[i], header_h, bold=True, center=True)
+        y -= header_h
+        for key, prompt, label in rows:
+            value_key = {"06.RISK": "06.RISK.VALUE", "06.HARM": "06.HARM.VALUE", "08.NA": "08.NOT_APPLICABLE_RATIONALE"}.get(key, key)
+            prompt_lines = _wrap_pdf(prompt, col_x[2]-col_x[1]-8)
+            value = _output_text(values, value_key)
+            value_lines = _wrap_pdf(value, col_x[3]-col_x[2]-8)
+            h = max(28, 12 + 10 * max(len(prompt_lines), len(value_lines)))
+            ensure(h)
+            for i in range(3):
+                box(col_x[i], y-h, col_x[i+1]-col_x[i], h)
+            cell_text("" if key.endswith((".NA", ".RISK", ".HARM")) else key.split(".")[-1], col_x[0], y-h, col_x[1]-col_x[0], h, center=True)
+            cell_text(prompt, col_x[1], y-h, col_x[2]-col_x[1], h)
+            if fillable:
+                field_number += 1
+                pdf.acroForm.textfield(name=f"response_{field_number}", x=col_x[2]+3, y=y-h+3, width=col_x[3]-col_x[2]-6, height=h-6, borderWidth=0, value=value, fieldFlags="multiline", forceBorder=False)
+                choice_options = {
+                    "06.RISK": ["REMOTE", "POSSIBLE", "PROBABLE"],
+                    "06.HARM": ["MARGINAL", "SIGNIFICANT", "GRAVE"],
+                    "10.FINAL": ["GO AHEAD", "MODIFY DATA PROCESSING", "STOP DATA PROCESSING"],
+                    "10.REVIEW": ["Monthly", "Bi-Monthly", "Quarterly", "Annually"],
+                }.get(key, ["Yes", "No", "Unknown"] if key in {"02.04", "02.05", "02.06", "08.01", "08.06", "08.07", "09.04"} else [])
+                if choice_options:
+                    radio_name = re.sub(r"[^A-Za-z0-9_]", "_", f"choice_{key}")
+                    radio_y = y - 16
+                    radio_x = col_x[2] + 8
+                    for option in choice_options:
+                        pdf.acroForm.radio(name=radio_name, value=option, selected=False, x=radio_x, y=radio_y, size=9, tooltip=option, forceBorder=True)
+                        pdf.setFont("Times-Roman", 7)
+                        pdf.drawString(radio_x + 11, radio_y + 2, option)
+                        radio_x += max(42, stringWidth(option, "Times-Roman", 7) + 22)
+            else:
+                cell_text(value, col_x[2], y-h, col_x[3]-col_x[2], h)
+            y -= h
+        if assessment:
+            instruction_lines = _wrap_pdf("ASSESSMENT\n" + assessment, right-left-8)
+            h = max(46, 12 + 10 * len(instruction_lines))
+            ensure(h)
+            box(left, y-h, right-left, h, "#FFF2CC")
+            cell_text("ASSESSMENT\n" + assessment, left, y-h, right-left, h, center=False)
+            y -= h
+            response_h = 62
+            ensure(response_h + 22)
+            box(left, y-response_h, right-left, response_h)
+            field_number += 1
+            if fillable:
+                pdf.acroForm.textfield(name=f"assessment_{number or 'final'}_{field_number}", x=left+3, y=y-response_h+3, width=right-left-6, height=response_h-6, borderWidth=0, fieldFlags="multiline", forceBorder=False, value=_output_text(values, f"{number}.ASSESSMENT"))
+            else:
+                cell_text(_output_text(values, f"{number}.ASSESSMENT"), left, y-response_h, right-left, response_h)
+            y -= response_h
+            box(left, y-20, right-left, 20, "#FFF2CC")
+            cell_text("RATIO (If applicable)    " + _output_text(values, f"{number}.RATIO"), left, y-20, right-left, 20)
+            y -= 20
+        elif number == "06A":
+            ensure(20)
+            box(left, y-20, right-left, 20, "#FFF2CC")
+            cell_text("RATIO (If applicable)    " + _output_text(values, "06A.RATIO"), left, y-20, right-left, 20)
+            y -= 20
+        y -= 14
+    pdf.save()
+    return output.getvalue()
+
+
+def generate_fillable_pdf(values: dict[str, str] | None = None) -> bytes:
+    return generate_pdf(values or {}, fillable=True)
+
+
 with st.sidebar:
-    st.markdown('<h2 class="dpia-sidebar-title">DPIA Demo</h2>', unsafe_allow_html=True)
+    st.markdown('<h2 class="dpia-sidebar-title">Data Privacy Impact Assessment</h2>', unsafe_allow_html=True)
     st.markdown(
         '<p class="dpia-sidebar-description">Based on NDPA 2023, section 28, and GAID 2025, Article 28 and Schedule 4.</p>',
         unsafe_allow_html=True,
@@ -586,14 +1144,14 @@ transfer_answer = choice_row("", "Will this processing involve sending data to o
 if transfer_answer in {"Yes", "Unknown"}:
     text_row("", "If data is transferred, what legal justification exists (e.g. contractual safeguard)?", "Transfer legal justification", height=100)
 elif transfer_answer == "No":
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with middle:
         st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
     with right:
         st.info("Not applicable because 02.06 is No.")
         st.text_area("Not applicable rationale", height=90, label_visibility="collapsed", key="Transfer legal justification rationale")
 else:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with middle:
         st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
     with right:
@@ -602,7 +1160,7 @@ else:
 text_row("", "Considering the processing method and data types, what are the potential risks to data subjects (e.g. unauthorised access, discrimination)?", "Potential risks", height=130)
 text_row("", "What specific types of data will be processed (e.g., names, email addresses, financial data)?", "Specific data types")
 
-left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
 with middle:
     st.markdown('<div class="prompt">How many people will be affected by this data processing (estimated number)?</div>', unsafe_allow_html=True)
 with right:
@@ -727,6 +1285,7 @@ choice_row(
     horizontal=False,
 )
 text_row("", "Give succinct and cogent reasons for your choice:", "Severity of harm reasons", height=130)
+ratio_block("section-06a")
 
 table_header("section-07", "07", "POTENTIAL DISPARATE OUTCOMES:")
 text_row(
@@ -935,3 +1494,30 @@ text_row(
     "Review frequency reasons",
     height=130,
 )
+
+st.markdown(
+    '<div class="export-panel"><strong>Document outputs</strong><br>'
+    'The blank templates and completed reports use the current session answers. No answers are saved outside this session.</div>',
+    unsafe_allow_html=True,
+)
+if "schedule4_outputs" not in st.session_state:
+    st.session_state["schedule4_outputs"] = {}
+
+output_col1, output_col2 = st.columns(2, gap="medium")
+with output_col1:
+    if st.button("Prepare blank templates", use_container_width=True):
+        st.session_state["schedule4_outputs"]["blank_docx"] = generate_docx({})
+        st.session_state["schedule4_outputs"]["blank_pdf"] = generate_fillable_pdf({})
+    if st.session_state["schedule4_outputs"].get("blank_docx"):
+        st.download_button("Download blank Word template", st.session_state["schedule4_outputs"]["blank_docx"], "Data_Privacy_Impact_Assessment_blank.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", use_container_width=True)
+    if st.session_state["schedule4_outputs"].get("blank_pdf"):
+        st.download_button("Download fillable PDF template", st.session_state["schedule4_outputs"]["blank_pdf"], "Data_Privacy_Impact_Assessment_fillable.pdf", "application/pdf", use_container_width=True)
+with output_col2:
+    if st.button("Prepare completed reports", type="primary", use_container_width=True):
+        report_values = build_report_values(st.session_state)
+        st.session_state["schedule4_outputs"]["completed_docx"] = generate_docx(report_values)
+        st.session_state["schedule4_outputs"]["completed_pdf"] = generate_pdf(report_values)
+    if st.session_state["schedule4_outputs"].get("completed_docx"):
+        st.download_button("Generate completed Word report", st.session_state["schedule4_outputs"]["completed_docx"], "Data_Privacy_Impact_Assessment.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", use_container_width=True)
+    if st.session_state["schedule4_outputs"].get("completed_pdf"):
+        st.download_button("Generate completed PDF report", st.session_state["schedule4_outputs"]["completed_pdf"], "Data_Privacy_Impact_Assessment.pdf", "application/pdf", use_container_width=True)
