@@ -3,8 +3,8 @@
 Run with:
     streamlit run design_prototype_v2.py
 
-This is a visual training prototype for Schedule 4 Sections 01 through 10A. It does
-not save, score, export, file, approve, or provide legal advice.
+This training demo covers Schedule 4 Sections 01 through 10A. Generated reports are
+created in memory for download; the app does not save, score, file, approve, or provide legal advice.
 """
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from html import escape
 import re
 
 import streamlit as st
+
+from schedule4_export import generate_docx, generate_pdf
 
 
 st.set_page_config(
@@ -377,22 +379,122 @@ st.markdown(
             border: 2px solid var(--line) !important;
         }
     }
-    </style>
+    /* Keep the main heading below the fixed Streamlit toolbar. */
+    .block-container { padding-top: 2.25rem !important; }
+    section[data-testid="stSidebar"] .block-container { padding-top: 2.25rem !important; }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        transform: none !important;
+        padding-top: 0 !important;
+    }
+    /* The yellow headings row needs a real full-width bottom rule. */
+    div[data-testid="stHorizontalBlock"]:has(.column-head) {
+        position: relative !important;
+        z-index: 3 !important;
+        border-bottom: 2px solid var(--line) !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(.column-head) > div[data-testid="stColumn"] {
+        border-bottom: 0 !important;
+    }
+    @media (max-width: 900px) {
+        .block-container { padding-top: 1.25rem !important; }
+        section[data-testid="stSidebar"] .block-container { padding-top: 1.25rem !important; }
+    }
+    /* Final layout pass: continuous table grid, readable cell insets and a clear export area. */
+    main[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+        row-gap: 0 !important;
+    }
+    main[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+        margin-block: 0 !important;
+        padding-block: 0 !important;
+        min-width: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        row-gap: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        min-width: 0 !important;
+        overflow: visible !important;
+    }
+    .column-head {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        overflow-wrap: anywhere !important;
+    }
+    .prompt {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        padding: .8rem .75rem .65rem !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+    }
+    .assessment {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+    }
+    div[data-testid="stColumn"] div[data-testid="stTextArea"],
+    div[data-testid="stColumn"] div[data-testid="stNumberInput"],
+    div[data-testid="stColumn"] div[data-testid="stSelectbox"],
+    div[data-testid="stColumn"] div[data-testid="stRadio"],
+    div[data-testid="stColumn"] div[data-testid="stDataEditor"] {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        max-width: calc(100% - 1rem) !important;
+    }
+    div[data-testid="stColumn"] textarea,
+    div[data-testid="stColumn"] input {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .export-panel {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 2rem 0 .75rem;
+        padding: 1rem 1.15rem;
+        border: 2px solid var(--line);
+        border-top: 4px solid var(--green);
+        background: #f7f9fa;
+        color: var(--ink);
+        line-height: 1.5;
+        text-align: left;
+    }
+    .export-panel p { margin: .3rem 0 0; }
+        </style>
     """,
     unsafe_allow_html=True,
 )
 
 
+EXPORT_SECTIONS = []
+CURRENT_EXPORT_SECTION = None
+
+
+def record_export(item: dict) -> None:
+    if CURRENT_EXPORT_SECTION is not None:
+        CURRENT_EXPORT_SECTION["rows"].append(item)
+
+
 def table_header(anchor: str, number: str, heading: str) -> None:
-    section_number, section_heading = st.columns([0.10, 0.90], gap=None, border=True)
+    global CURRENT_EXPORT_SECTION
+    section_number, section_heading = st.columns([0.07, 0.93], gap=None, border=True)
     with section_number:
         st.markdown(f'<div id="{anchor}" class="section-title"><span>{number}</span></div>', unsafe_allow_html=True)
     with section_heading:
         st.markdown(f'<div class="section-title"><span>{heading}</span></div>', unsafe_allow_html=True)
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     for column, label in zip((left, middle, right), ("S/N", "WHAT TO NOTE", "MATERIAL INFORMATION")):
         with column:
             st.markdown(f'<div class="column-head"><span>{label}</span></div>', unsafe_allow_html=True)
+    CURRENT_EXPORT_SECTION = {"number": number, "heading": heading, "rows": []}
+    EXPORT_SECTIONS.append(CURRENT_EXPORT_SECTION)
 
 
 def prompt_markup(prompt: str) -> str:
@@ -407,17 +509,18 @@ def prompt_markup(prompt: str) -> str:
 
 
 def text_row(number: str, prompt: str, label: str, *, height: int = 110) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
         st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
     with right:
         st.text_area(label, height=height, label_visibility="collapsed", key=label)
+    record_export({"kind": "text", "number": number, "prompt": prompt, "key": label})
 
 
 def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -430,6 +533,7 @@ def data_editor_row(number: str, prompt: str, key: str, columns: list[str]) -> N
             use_container_width=True,
             key=key,
         )
+    record_export({"kind": "data_editor", "number": number, "prompt": prompt, "key": key, "columns": columns})
 
 
 def choice_row(
@@ -441,7 +545,7 @@ def choice_row(
     horizontal: bool = True,
     option_labels: list[str] | None = None,
 ) -> str | None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -472,6 +576,7 @@ def choice_row(
                 f'<div class="choice-descriptions" role="list" aria-label="{escape(label)} descriptions">{"".join(descriptions)}</div>',
                 unsafe_allow_html=True,
             )
+    record_export({"kind": "choice", "number": number, "prompt": prompt, "key": label, "options": options})
     return value
 
 
@@ -483,7 +588,7 @@ def choice_with_details_row(
     *,
     height: int = 100,
 ) -> str | None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown(f'<div class="sn"><span>{number}</span></div>', unsafe_allow_html=True)
     with middle:
@@ -491,11 +596,12 @@ def choice_with_details_row(
     with right:
         value = st.radio(label, ["Yes", "No", "Unknown"], index=None, horizontal=True, label_visibility="collapsed", key=label)
         st.text_area(details_label, height=height, label_visibility="collapsed", key=details_label)
+    record_export({"kind": "choice_details", "number": number, "prompt": prompt, "key": label, "details_key": details_label})
     return value
 
 
 def status_row(prompt: str, message: str, *, information: bool = False) -> None:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with left:
         st.markdown('<div class="sn"><span></span></div>', unsafe_allow_html=True)
     with middle:
@@ -505,18 +611,32 @@ def status_row(prompt: str, message: str, *, information: bool = False) -> None:
             st.info(message)
         else:
             st.caption(message)
+    record_export({"kind": "status", "number": "", "prompt": prompt, "message": message})
 
 
 def assessment_block(instruction: str, key: str) -> None:
     st.markdown(f'<div class="assessment"><div class="assessment-title">ASSESSMENT</div>{instruction}</div>', unsafe_allow_html=True)
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with right:
         st.text_area("Assessment narrative", height=130, label_visibility="collapsed", key=f"{key}.assessment")
-    ratio_left, ratio_middle, ratio_right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+    ratio_left, ratio_middle, ratio_right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
     with ratio_middle:
         st.markdown('<div class="ratio-label">RATIO (If applicable)</div>', unsafe_allow_html=True)
     with ratio_right:
         st.selectbox("Ratio", ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], index=0, label_visibility="collapsed", key=f"{key}.ratio")
+    record_export({"kind": "assessment", "instruction": instruction, "key": key})
+
+
+def status_details_row(prompt: str, message: str, label: str, *, height: int = 90) -> None:
+    left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
+    with left:
+        st.markdown('<div class="sn"><span></span></div>', unsafe_allow_html=True)
+    with middle:
+        st.markdown(prompt_markup(prompt), unsafe_allow_html=True)
+    with right:
+        st.info(message)
+        st.text_area("Not applicable rationale", height=height, label_visibility="collapsed", key=label)
+    record_export({"kind": "status_details", "number": "", "prompt": prompt, "message": message, "key": label})
 
 
 with st.sidebar:
@@ -586,27 +706,27 @@ transfer_answer = choice_row("", "Will this processing involve sending data to o
 if transfer_answer in {"Yes", "Unknown"}:
     text_row("", "If data is transferred, what legal justification exists (e.g. contractual safeguard)?", "Transfer legal justification", height=100)
 elif transfer_answer == "No":
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
-    with middle:
-        st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
-    with right:
-        st.info("Not applicable because 02.06 is No.")
-        st.text_area("Not applicable rationale", height=90, label_visibility="collapsed", key="Transfer legal justification rationale")
+    status_details_row(
+        "If data is transferred, what legal justification exists (e.g. contractual safeguard)?",
+        "Not applicable because 02.06 is No.",
+        "Transfer legal justification rationale",
+        height=90,
+    )
 else:
-    left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
-    with middle:
-        st.markdown('<div class="prompt"><strong>If data is transferred, what legal justification exists (e.g. contractual safeguard)?</strong></div>', unsafe_allow_html=True)
-    with right:
-        st.caption("Select Yes, No, or Unknown above to determine whether this response applies.")
+    status_row(
+        "If data is transferred, what legal justification exists (e.g. contractual safeguard)?",
+        "Select Yes, No, or Unknown above to determine whether this response applies.",
+    )
 
 text_row("", "Considering the processing method and data types, what are the potential risks to data subjects (e.g. unauthorised access, discrimination)?", "Potential risks", height=130)
 text_row("", "What specific types of data will be processed (e.g., names, email addresses, financial data)?", "Specific data types")
 
-left, middle, right = st.columns([0.10, 0.42, 0.48], gap=None, border=True)
+left, middle, right = st.columns([0.07, 0.43, 0.50], gap=None, border=True)
 with middle:
     st.markdown('<div class="prompt">How many people will be affected by this data processing (estimated number)?</div>', unsafe_allow_html=True)
 with right:
     st.number_input("Estimated affected people", min_value=0, step=1, value=None, label_visibility="collapsed", key="Estimated affected people")
+record_export({"kind": "number", "number": "", "prompt": "How many people will be affected by this data processing (estimated number)?", "key": "Estimated affected people"})
 st.markdown('<div class="row-rule"></div>', unsafe_allow_html=True)
 
 text_row("", "You can reference similar situations if there are no existing numbers.", "Comparable situation reference", height=90)
@@ -935,3 +1055,57 @@ text_row(
     "Review frequency reasons",
     height=130,
 )
+
+
+st.markdown(
+    """
+    <div class="export-panel">
+      <strong>Generate Schedule 4 report</strong>
+      <p>Download a training draft as a Word document and PDF. Report generation uses the responses in this session only.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+def _report_signature(sections, state):
+    keys = set()
+    for part in sections:
+        for item in part.get("rows", []):
+            if item.get("kind") == "assessment":
+                keys.update((item["key"] + ".assessment", item["key"] + ".ratio"))
+            else:
+                for field in ("key", "details_key"):
+                    if item.get(field):
+                        keys.add(item[field])
+    return repr(sorted((key, state.get(key)) for key in keys))
+
+_report_signature_now = _report_signature(EXPORT_SECTIONS, st.session_state)
+if st.session_state.get("_generated_report_signature") != _report_signature_now:
+    st.session_state.pop("_generated_docx", None)
+    st.session_state.pop("_generated_pdf", None)
+    st.session_state["_generated_report_signature"] = _report_signature_now
+
+if st.button("Generate Schedule 4 report", type="primary", key="_generate_schedule4_report"):
+    export_state = dict(st.session_state)
+    st.session_state["_generated_docx"] = generate_docx(EXPORT_SECTIONS, export_state)
+    st.session_state["_generated_pdf"] = generate_pdf(EXPORT_SECTIONS, export_state)
+    st.session_state["_generated_report_signature"] = _report_signature(EXPORT_SECTIONS, st.session_state)
+
+if st.session_state.get("_generated_docx") and st.session_state.get("_generated_pdf"):
+    docx_col, pdf_col = st.columns(2)
+    with docx_col:
+        st.download_button(
+            "Download Word document",
+            data=st.session_state["_generated_docx"],
+            file_name="DPIA_Schedule4_Training_Draft.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            key="_download_schedule4_docx",
+        )
+    with pdf_col:
+        st.download_button(
+            "Download PDF",
+            data=st.session_state["_generated_pdf"],
+            file_name="DPIA_Schedule4_Training_Draft.pdf",
+            mime="application/pdf",
+            key="_download_schedule4_pdf",
+        )
