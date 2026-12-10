@@ -37,6 +37,7 @@ from reportlab.pdfgen import canvas
 from case_studies import (
     SECTOR_TEMPLATES,
     SETUP_OPTIONS,
+    FIELD_CATALOG,
     decode_config,
     encode_config,
     generate_case_study,
@@ -646,6 +647,59 @@ def ratio_block(key: str) -> None:
         st.selectbox("Ratio", ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], index=0, label_visibility="collapsed", key=f"{key}.ratio")
 
 
+def _session_answer_keys() -> set[str]:
+    """Allow only known answer-widget keys in a user-managed recovery file."""
+    keys = {label for _section, _map_id, label, _prompt in FIELD_CATALOG}
+    for section, map_id, _label, _prompt in FIELD_CATALOG:
+        if map_id.endswith(".ASSESSMENT"):
+            keys.add(f"section-{section.lower()}.assessment")
+        elif map_id.endswith(".RATIO"):
+            keys.add(f"section-{section.lower()}.ratio")
+    return keys
+
+
+def _session_backup_bytes(state: object) -> bytes:
+    keys = _session_answer_keys()
+    answers: dict[str, Any] = {}
+    for key in keys:
+        value = state.get(key) if hasattr(state, "get") else None
+        if value is None or isinstance(value, (str, int, float, bool)):
+            if value is not None:
+                answers[key] = value
+        elif hasattr(value, "to_dict"):
+            answers[key] = value.to_dict("records")
+        elif isinstance(value, (list, dict)):
+            answers[key] = value
+    payload = {"format": "dpia-session-backup", "version": 1, "answers": answers}
+    return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+def _restore_session_backup(uploaded_file: object) -> tuple[bool, str]:
+    if uploaded_file is None:
+        return False, "Choose a recovery JSON file first."
+    raw = uploaded_file.getvalue()
+    if len(raw) > 1_000_000:
+        return False, "The recovery file exceeds the 1 MB limit."
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return False, "The recovery file is not valid UTF-8 JSON."
+    if not isinstance(payload, dict) or payload.get("format") != "dpia-session-backup" or payload.get("version") != 1:
+        return False, "This is not a supported DPIA session recovery file."
+    answers = payload.get("answers")
+    if not isinstance(answers, dict) or not set(answers).issubset(_session_answer_keys()):
+        return False, "The recovery file contains unknown answer fields."
+    for key, value in answers.items():
+        if key in {"Identified risks", "Minimum-necessary mitigations"}:
+            if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
+                return False, "A repeatable risk table in the recovery file is malformed."
+        elif not isinstance(value, (str, int, float, bool, list, dict)):
+            return False, "An answer in the recovery file has an unsupported value."
+    for key, value in answers.items():
+        st.session_state[key] = value
+    return True, f"Restored {len(answers)} answer fields."
+
+
 LONG_RESPONSE_CHARACTER_THRESHOLD = 145
 
 
@@ -1208,15 +1262,12 @@ def _render_case_study_setup() -> None:
     with st.expander("People and data", expanded=True):
         data_subjects = st.multiselect("Data subjects", options["data_subjects"], key="case_setup_data_subjects")
         data_categories = st.multiselect("Personal-data categories", options["data_categories"], key="case_setup_data_categories")
-        col1, col2 = st.columns(2, gap="small")
-        with col1:
-            sensitive_data = st.selectbox("Sensitive or special-category data?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_sensitive_data")
-            financial_data = st.selectbox("Financial data involved?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_financial_data")
-            identity_data = st.selectbox("Identity data involved?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_identity_data")
-        with col2:
-            processing_mode = st.selectbox("Processing mode", ["Automated", "Manual", "Both", "Unknown"], index=None, placeholder="Choose", key="case_setup_processing_mode")
-            affected_people = st.selectbox("Approximate number of people affected", ["Under 1,000", "1,000–9,999", "10,000–99,999", "100,000 or more", "Unknown"], index=None, placeholder="Choose", key="case_setup_affected_people")
-            profiling = st.selectbox("Profiling or automated decisions?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_profiling")
+        sensitive_data = st.selectbox("Sensitive or special-category data?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_sensitive_data")
+        financial_data = st.selectbox("Financial data involved?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_financial_data")
+        identity_data = st.selectbox("Identity data involved?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_identity_data")
+        processing_mode = st.selectbox("Processing mode", ["Automated", "Manual", "Both", "Unknown"], index=None, placeholder="Choose", key="case_setup_processing_mode")
+        affected_people = st.selectbox("Approximate number of people affected", ["Under 1,000", "1,000–9,999", "10,000–99,999", "100,000 or more", "Unknown"], index=None, placeholder="Choose", key="case_setup_affected_people")
+        profiling = st.selectbox("Profiling or automated decisions?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_profiling")
         human_review = st.selectbox("Human review of decisions?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_human_review")
 
     with st.expander("Operations and safeguards", expanded=False):
@@ -1285,6 +1336,30 @@ if st.session_state.get("case_study_generated_token"):
         st.session_state["case_study_generated_token"],
         auto_open=st.session_state.pop("case_study_auto_open", False),
     )
+
+
+with st.expander("Save or restore session answers", expanded=False):
+    st.caption(
+        "Answers stay in the active app session. Download a recovery file before leaving; "
+        "after a full refresh or expired session, upload it here to restore your answers."
+    )
+    st.download_button(
+        "Download session recovery file",
+        data=_session_backup_bytes(st.session_state),
+        file_name="DPIA_session_recovery.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+    with st.form("session_recovery_form", clear_on_submit=True):
+        recovery_file = st.file_uploader("Upload a previously downloaded recovery file", type=["json"])
+        restore_clicked = st.form_submit_button("Restore session answers")
+    if restore_clicked:
+        restored, restore_message = _restore_session_backup(recovery_file)
+        if restored:
+            st.success(restore_message)
+            st.rerun()
+        else:
+            st.error(restore_message)
 
 
 with st.sidebar:
