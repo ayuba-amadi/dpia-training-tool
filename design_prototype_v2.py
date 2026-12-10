@@ -36,6 +36,7 @@ from reportlab.pdfgen import canvas
 
 from case_studies import (
     SECTOR_TEMPLATES,
+    SETUP_OPTIONS,
     decode_config,
     encode_config,
     generate_case_study,
@@ -62,8 +63,12 @@ st.markdown(
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
     .case-study-marker { display: none; }
     .case-study-shell { max-width: 900px; margin: 0 auto; }
-    .case-study-kicker { color: #5b3f8c; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-align: center; text-transform: uppercase; }
-    .case-study-copy { color: var(--muted); line-height: 1.5; text-align: center; }
+    .case-study-kicker { color: #5b3f8c; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-align: center; text-transform: uppercase; margin: 0 0 .25rem; }
+    .case-study-title { margin: .15rem auto .35rem !important; text-align: center !important; color: #5b3f8c !important; line-height: 1.2 !important; }
+    .case-study-copy { color: var(--muted); line-height: 1.45; text-align: center; max-width: 54rem; margin: 0 auto .9rem; }
+    div[data-testid="stDialog"] h2, div[role="dialog"] h2 { text-align: center !important; color: #5b3f8c !important; }
+    div[data-testid="stDialog"] [data-testid="stVerticalBlockBorderWrapper"] { border: 0 !important; box-shadow: none !important; }
+    div[data-testid="stDialog"] button[kind="primary"], div[role="dialog"] button[kind="primary"] { background: #006b4f !important; border-color: #006b4f !important; }
     .case-study-link { display: inline-block; margin: .5rem 0 1rem; padding: .6rem .9rem; border: 1px solid #5b3f8c; border-radius: .35rem; color: #4b2f73 !important; background: #f4effa; font-weight: 700; text-decoration: none !important; }
     .case-study-link:hover, .case-study-link:focus-visible { background: #e9def5; color: #2f2340 !important; }
     .case-study-answer-label { margin: .8rem 0 .2rem; font-weight: 700; }
@@ -1109,8 +1114,8 @@ def _case_study_link(token: str, *, auto_open: bool = False) -> None:
 def _render_case_study_answers(config: dict[str, Any]) -> None:
     case = generate_case_study(config)
     st.markdown('<div class="case-study-shell">', unsafe_allow_html=True)
-    st.markdown('<div class="case-study-kicker">Fictional training aid</div>', unsafe_allow_html=True)
-    st.title("Generated DPIA practice case study")
+    st.markdown('<div class="case-study-kicker">DPIA PRACTICE CASE</div>', unsafe_allow_html=True)
+    st.markdown('<h1 class="case-study-title">Generated DPIA practice case study</h1>', unsafe_allow_html=True)
     st.markdown(
         '<p class="case-study-copy">Copy sample answers into the original DPIA tab as a learning aid. '
         'This is not legal advice, an NDPC determination, or an official filing.</p>',
@@ -1134,105 +1139,135 @@ def _render_case_study_answers(config: dict[str, Any]) -> None:
     st.markdown('</div>', unsafe_allow_html=True)
 
 
-def _render_case_study_setup() -> bool:
-    _, center, _ = st.columns([0.14, 0.72, 0.14])
-    with center:
-        with st.container(border=True):
-            st.markdown('<div class="case-study-marker"></div>', unsafe_allow_html=True)
-            st.markdown('<div class="case-study-kicker">Start a practice session</div>', unsafe_allow_html=True)
-            st.header("Choose how to begin")
-            st.markdown(
-                '<p class="case-study-copy">Start with a blank DPIA or configure a deterministic fictional case study. '
-                'Your choices remain in this browser session only.</p>',
-                unsafe_allow_html=True,
-            )
-            entry = st.radio(
-                "Session starting point",
-                ["Continue with a blank DPIA", "Configure a practice case study"],
-                index=None,
-                key="case_study_entry_choice",
-            )
-            if entry == "Continue with a blank DPIA":
-                if st.button("Open blank DPIA", type="primary", use_container_width=True):
-                    st.session_state["case_study_setup_complete"] = True
-                    st.rerun()
-                return False
-            if entry != "Configure a practice case study":
-                return False
+def _reset_case_setup_choices() -> None:
+    """Clear sector-specific choices if the user changes the sector."""
+    for key in (
+        "case_setup_organisation_type", "case_setup_purpose", "case_setup_data_subjects",
+        "case_setup_data_categories", "case_setup_sensitive_data", "case_setup_financial_data",
+        "case_setup_identity_data", "case_setup_processing_mode", "case_setup_affected_people",
+        "case_setup_profiling", "case_setup_human_review", "case_setup_data_sources",
+        "case_setup_third_parties", "case_setup_locations", "case_setup_cross_border",
+        "case_setup_transfer_countries", "case_setup_retention", "case_setup_safeguards",
+        "case_setup_consultation", "case_setup_uncertainties",
+    ):
+        st.session_state.pop(key, None)
 
-            st.subheader("Scenario")
-            sector = st.selectbox("Sector template", list(SECTOR_TEMPLATES), index=None, key="case_setup_sector")
-            organisation_type = None
-            if sector:
-                options = SECTOR_TEMPLATES[sector]["organisation_types"]
-                current_type = st.session_state.get("case_setup_organisation_type")
-                if current_type not in options:
-                    st.session_state.pop("case_setup_organisation_type", None)
-                organisation_type = st.selectbox(
-                    "Fictional organisation type",
-                    options,
-                    index=None,
-                    key="case_setup_organisation_type",
-                )
-            purpose = st.text_area("Main processing purpose", key="case_setup_purpose")
 
-            st.subheader("People, data, and decisions")
-            data_subjects = st.text_area("Data subjects", key="case_setup_data_subjects")
-            data_categories = st.multiselect(
-                "Personal-data categories",
-                ["Contact", "Identity", "Health / safety", "Financial", "Employment / contractor", "Location / device", "Transaction", "Operational records", "Other"],
-                default=[],
-                key="case_setup_data_categories",
-            )
-            sensitive_data = st.selectbox("Sensitive or special-category data involved?", ["Yes", "No", "Unknown"], index=None, key="case_setup_sensitive_data")
-            financial_data = st.selectbox("Financial data involved?", ["Yes", "No", "Unknown"], index=None, key="case_setup_financial_data")
-            identity_data = st.selectbox("Identity data involved?", ["Yes", "No", "Unknown"], index=None, key="case_setup_identity_data")
-            processing_mode = st.selectbox("Processing mode", ["Automated", "Manual", "Both", "Unknown"], index=None, key="case_setup_processing_mode")
-            affected_people = st.number_input("Approximate number of people affected", min_value=0, step=1, value=None, key="case_setup_affected_people")
-            profiling = st.selectbox("Profiling or automated decision-making?", ["Yes", "No", "Unknown"], index=None, key="case_setup_profiling")
-            human_review = st.selectbox("Human review of decisions?", ["Yes", "No", "Unknown"], index=None, key="case_setup_human_review")
+@st.dialog("Choose how to begin", width="large")
+def _render_case_study_setup() -> None:
+    st.markdown('<div class="case-study-kicker">DPIA PRACTICE SESSION</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="case-study-copy">Start with a blank assessment or choose options to build a guided case study.</p>',
+        unsafe_allow_html=True,
+    )
+    entry = st.radio(
+        "Session starting point",
+        ["Continue with a blank DPIA", "Configure a practice case study"],
+        index=None,
+        key="case_study_entry_choice",
+        horizontal=True,
+    )
 
-            st.subheader("Operations and safeguards")
-            data_sources = st.text_area("Data sources", key="case_setup_data_sources")
-            third_parties = st.text_area("Third-party processors or service providers", key="case_setup_third_parties")
-            locations = st.text_area("Storage and processing locations", key="case_setup_locations")
-            cross_border = st.selectbox("Cross-border transfer", ["Yes", "No", "Unknown"], index=None, key="case_setup_cross_border")
-            transfer_countries = ""
-            if cross_border in {"Yes", "Unknown"}:
-                transfer_countries = st.text_input("Country details (if known)", key="case_setup_transfer_countries")
-            retention = st.text_area("Retention approach, or explain if not yet defined", key="case_setup_retention")
-            safeguards = st.text_area("Security and organisational safeguards", key="case_setup_safeguards")
+    if entry == "Continue with a blank DPIA":
+        st.info(
+            "Answers stay in the active app session. A brief connection interruption may reconnect, "
+            "but a full page refresh or expired session can clear answers and show this setup again. "
+            "Download a report before leaving if you need to keep your work."
+        )
+        if st.button("Open blank DPIA", type="primary", use_container_width=True):
+            st.session_state["case_study_setup_complete"] = True
+            st.rerun()
+        return
 
-            st.subheader("Consultation and evidence")
-            consultation = st.text_area("Consultation with affected groups", key="case_setup_consultation")
-            uncertainties = st.text_area("Known uncertainties or evidence gaps", key="case_setup_uncertainties")
+    if entry != "Configure a practice case study":
+        return
 
-            if st.button("Generate case study", type="primary", use_container_width=True):
-                if not sector or not organisation_type:
-                    st.error("Choose a sector and fictional organisation type before generating the case study.")
-                else:
-                    config = {
-                        "sector": sector, "organisation_type": organisation_type, "purpose": purpose,
-                        "processing_mode": processing_mode, "data_subjects": data_subjects,
-                        "data_categories": data_categories, "sensitive_data": sensitive_data,
-                        "financial_data": financial_data, "identity_data": identity_data,
-                        "affected_people": affected_people, "data_sources": data_sources,
-                        "profiling": profiling, "human_review": human_review, "third_parties": third_parties,
-                        "locations": locations, "cross_border": cross_border, "transfer_countries": transfer_countries,
-                        "retention": retention, "safeguards": safeguards, "consultation": consultation,
-                        "uncertainties": uncertainties,
-                    }
-                    st.session_state["case_study_setup_complete"] = True
-                    st.session_state["case_study_generated_token"] = encode_config(config)
-                    st.session_state["case_study_auto_open"] = True
-                    st.rerun()
-    return False
+    st.markdown("#### Scenario")
+    sector = st.selectbox(
+        "Sector",
+        list(SECTOR_TEMPLATES),
+        index=None,
+        placeholder="Choose a sector",
+        key="case_setup_sector",
+        on_change=_reset_case_setup_choices,
+    )
+    if not sector:
+        st.caption("Choose a sector to load the available organisation and processing options.")
+        return
+
+    options = SETUP_OPTIONS[sector]
+    organisation_type = st.selectbox(
+        "Organisation type", SECTOR_TEMPLATES[sector]["organisation_types"],
+        index=None, placeholder="Choose an organisation type", key="case_setup_organisation_type",
+    )
+    purpose = st.selectbox(
+        "Main processing purpose", options["purposes"],
+        index=None, placeholder="Choose a purpose", key="case_setup_purpose",
+    )
+
+    with st.expander("People and data", expanded=True):
+        data_subjects = st.multiselect("Data subjects", options["data_subjects"], key="case_setup_data_subjects")
+        data_categories = st.multiselect("Personal-data categories", options["data_categories"], key="case_setup_data_categories")
+        col1, col2 = st.columns(2, gap="small")
+        with col1:
+            sensitive_data = st.selectbox("Sensitive or special-category data?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_sensitive_data")
+            financial_data = st.selectbox("Financial data involved?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_financial_data")
+            identity_data = st.selectbox("Identity data involved?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_identity_data")
+        with col2:
+            processing_mode = st.selectbox("Processing mode", ["Automated", "Manual", "Both", "Unknown"], index=None, placeholder="Choose", key="case_setup_processing_mode")
+            affected_people = st.selectbox("Approximate number of people affected", ["Under 1,000", "1,000–9,999", "10,000–99,999", "100,000 or more", "Unknown"], index=None, placeholder="Choose", key="case_setup_affected_people")
+            profiling = st.selectbox("Profiling or automated decisions?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_profiling")
+        human_review = st.selectbox("Human review of decisions?", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_human_review")
+
+    with st.expander("Operations and safeguards", expanded=False):
+        data_sources = st.multiselect("Data sources", options["data_sources"], key="case_setup_data_sources")
+        third_parties = st.multiselect("Processors or service providers", options["third_parties"], key="case_setup_third_parties")
+        locations = st.selectbox("Storage and processing locations", options["locations"], index=None, placeholder="Choose", key="case_setup_locations")
+        cross_border = st.selectbox("Cross-border transfer", ["Yes", "No", "Unknown"], index=None, placeholder="Choose", key="case_setup_cross_border")
+        transfer_countries = []
+        if cross_border in {"Yes", "Unknown"}:
+            transfer_countries = st.multiselect("Transfer countries (if known)", options["transfer_countries"], key="case_setup_transfer_countries")
+        retention = st.selectbox("Retention approach", options["retention"], index=None, placeholder="Choose", key="case_setup_retention")
+        safeguards = st.multiselect("Safeguards in place or planned", options["safeguards"], key="case_setup_safeguards")
+
+    with st.expander("Consultation and evidence", expanded=False):
+        consultation = st.multiselect("Consultation status or participants", options["consultation"], key="case_setup_consultation")
+        uncertainties = st.multiselect("Known uncertainties or evidence gaps", options["uncertainties"], key="case_setup_uncertainties")
+
+    if st.button("Generate case study", type="primary", use_container_width=True):
+        required = {
+            "sector": sector, "organisation type": organisation_type, "processing purpose": purpose,
+            "processing mode": processing_mode, "number affected": affected_people,
+            "sensitive-data state": sensitive_data, "financial-data state": financial_data,
+            "identity-data state": identity_data, "profiling state": profiling,
+            "human-review state": human_review, "cross-border state": cross_border,
+            "storage location": locations, "retention approach": retention,
+        }
+        missing = [label for label, value in required.items() if not value]
+        if missing:
+            st.error("Choose an option for: " + ", ".join(missing) + ".")
+            return
+        config = {
+            "sector": sector, "organisation_type": organisation_type, "purpose": purpose,
+            "processing_mode": processing_mode, "data_subjects": data_subjects,
+            "data_categories": data_categories, "sensitive_data": sensitive_data,
+            "financial_data": financial_data, "identity_data": identity_data,
+            "affected_people": affected_people, "data_sources": data_sources,
+            "profiling": profiling, "human_review": human_review, "third_parties": third_parties,
+            "locations": locations, "cross_border": cross_border,
+            "transfer_countries": transfer_countries, "retention": retention,
+            "safeguards": safeguards, "consultation": consultation, "uncertainties": uncertainties,
+        }
+        st.session_state["case_study_setup_complete"] = True
+        st.session_state["case_study_generated_token"] = encode_config(config)
+        st.session_state["case_study_auto_open"] = True
+        st.rerun()
 
 
 if st.query_params.get("case_study"):
     case_config = decode_config(str(st.query_params.get("case_study")))
     if case_config is None:
-        st.error("This fictional case-study link is invalid or incomplete.")
+        st.error("This case-study link is invalid or incomplete.")
         st.markdown('<a class="case-study-link" href="?blank=1">Open a blank DPIA</a>', unsafe_allow_html=True)
     else:
         _render_case_study_answers(case_config)
