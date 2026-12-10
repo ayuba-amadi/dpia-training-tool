@@ -396,26 +396,62 @@ st.markdown(
         }
     }
 
-    /* Production grid override: one shared edge, a true header/content separator,
-       safe title clearance, and no selectors outside the main Schedule 4 form. */
+    /* Final visual corrections: compact masthead, high-contrast navigation, and
+       one continuous black Schedule 4 grid. */
     main[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
-        padding-top: 3.5rem !important;
+        padding-top: .75rem !important;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        padding-top: 3.5rem !important;
+        padding-top: .75rem !important;
         transform: none !important;
+    }
+    section[data-testid="stSidebar"] .block-container,
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        padding-top: .75rem !important;
+    }
+    .dpia-sidebar-title {
+        color: #000 !important;
+        margin-top: 0 !important;
+    }
+    section[data-testid="stSidebar"] a.dpia-nav-card,
+    div[data-testid="stSidebar"] a.dpia-nav-card {
+        color: #000 !important;
+        border: 2px solid #000 !important;
+        background: #fff !important;
+        font-weight: 700 !important;
+    }
+    section[data-testid="stSidebar"] a.dpia-nav-card:hover,
+    div[data-testid="stSidebar"] a.dpia-nav-card:hover,
+    section[data-testid="stSidebar"] a.dpia-nav-card:focus-visible,
+    div[data-testid="stSidebar"] a.dpia-nav-card:focus-visible,
+    body:has(#section-01:target) section[data-testid="stSidebar"] a[href="#section-01"],
+    body:has(#section-02:target) section[data-testid="stSidebar"] a[href="#section-02"],
+    body:has(#section-03:target) section[data-testid="stSidebar"] a[href="#section-03"],
+    body:has(#section-04:target) section[data-testid="stSidebar"] a[href="#section-04"],
+    body:has(#section-05:target) section[data-testid="stSidebar"] a[href="#section-05"],
+    body:has(#section-06:target) section[data-testid="stSidebar"] a[href="#section-06"],
+    body:has(#section-06a:target) section[data-testid="stSidebar"] a[href="#section-06a"],
+    body:has(#section-07:target) section[data-testid="stSidebar"] a[href="#section-07"],
+    body:has(#section-08:target) section[data-testid="stSidebar"] a[href="#section-08"],
+    body:has(#section-09:target) section[data-testid="stSidebar"] a[href="#section-09"],
+    body:has(#section-10:target) section[data-testid="stSidebar"] a[href="#section-10"],
+    body:has(#section-10a:target) section[data-testid="stSidebar"] a[href="#section-10a"] {
+        color: #000 !important;
+        background: #fff2cc !important;
+        border-color: #000 !important;
+        box-shadow: inset .25rem 0 0 #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
         box-sizing: border-box !important;
         width: 100% !important;
         max-width: 100% !important;
-        margin-top: -2px !important;
+        margin-top: 0 !important;
         overflow: visible !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) {
-        margin-top: 1.4rem !important;
-        border: 0 !important;
+        margin-top: 1.1rem !important;
+        border-top: 3px solid #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(#section-01) {
         margin-top: 0 !important;
@@ -423,7 +459,7 @@ st.markdown(
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
         box-sizing: border-box !important;
         min-width: 0 !important;
-        border: 2px solid var(--line) !important;
+        border: 1px solid #000 !important;
         border-radius: 0 !important;
         overflow: visible !important;
     }
@@ -431,10 +467,10 @@ st.markdown(
         border-right-width: 0 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.column-head) > div[data-testid="stColumn"] {
-        border-bottom: 2px solid var(--line) !important;
+        border-bottom: 2px solid #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"] {
-        border: 2px solid var(--line) !important;
+        border: 1px solid #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"]:not(:last-child) {
         border-right-width: 0 !important;
@@ -471,10 +507,10 @@ st.markdown(
     }
     @media (max-width: 900px) {
         main[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
-            padding-top: 3.75rem !important;
+            padding-top: .75rem !important;
         }
         section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-            padding-top: 3.75rem !important;
+            padding-top: .75rem !important;
         }
         main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
             flex-direction: row !important;
@@ -854,9 +890,10 @@ def _output_text(values: dict[str, str], key: str) -> str:
 
 
 def _set_cell_shading(cell, fill: str) -> None:
+    """Keep exported documents white while retaining the table structure."""
     props = cell._tc.get_or_add_tcPr()
     shade = props.find(qn("w:shd")) or OxmlElement("w:shd")
-    shade.set(qn("w:fill"), fill)
+    shade.set(qn("w:fill"), "FFFFFF")
     if shade.getparent() is None:
         props.append(shade)
 
@@ -980,13 +1017,10 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
             new_page()
 
     def box(x: float, y0: float, w: float, h: float, fill: str | None = None) -> None:
-        if fill:
-            pdf.setFillColor(colors.HexColor(fill))
-            pdf.rect(x, y0, w, h, fill=1, stroke=0)
         pdf.setStrokeColor(colors.black)
         pdf.rect(x, y0, w, h, fill=0, stroke=1)
 
-    def cell_text(text: str, x: float, y0: float, w: float, h: float, *, bold: bool = False, center: bool = False) -> None:
+    def cell_text(text: str, x: float, y0: float, w: float, h: float, *, bold: bool = False, center: bool = False, justify: bool = False) -> None:
         font = "Times-Bold" if bold else "Times-Roman"
         pdf.setFont(font, 8.3)
         lines = _wrap_pdf(text, w - 8, font, 8.3)
@@ -995,6 +1029,14 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
         for index, line in enumerate(lines[:max(1, int((h - 5) / line_h))]):
             if center:
                 pdf.drawCentredString(x + w / 2, start - index * line_h, line)
+            elif justify and index < len(lines) - 1 and " " in line:
+                words = line.split()
+                text_width = stringWidth(line, font, 8.3)
+                spacing = (w - 8 - text_width) / (len(words) - 1)
+                text_object = pdf.beginText(x + 4, start - index * line_h)
+                text_object.setWordSpace(max(0, spacing))
+                text_object.textOut(" ".join(words))
+                pdf.drawText(text_object)
             else:
                 pdf.drawString(x + 4, start - index * line_h, line)
 
@@ -1042,7 +1084,7 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
                         pdf.drawString(radio_x + 11, radio_y + 2, option)
                         radio_x += max(42, stringWidth(option, "Times-Roman", 7) + 22)
             else:
-                cell_text(value, col_x[2], y-h, col_x[3]-col_x[2], h)
+                cell_text(value, col_x[2], y-h, col_x[3]-col_x[2], h, justify=_is_long_response(value))
             y -= h
         if assessment:
             instruction_lines = _wrap_pdf("ASSESSMENT\n" + assessment, right-left-8)
