@@ -69,7 +69,21 @@ st.markdown(
     .case-study-copy { color: var(--muted); line-height: 1.45; text-align: center; max-width: 54rem; margin: 0 auto .9rem; }
     div[data-testid="stDialog"] h2, div[role="dialog"] h2 { text-align: center !important; color: #5b3f8c !important; }
     div[data-testid="stDialog"] { align-items: center !important; }
-    div[data-testid="stDialog"] section[role="dialog"] { width: min(900px, calc(100vw - 2rem)) !important; max-width: calc(100vw - 2rem) !important; max-height: 88vh !important; overflow-y: auto !important; }
+    /* Streamlit's dialog overlay contains a full-width wrapper around the dialog.
+       Constrain and center that wrapper as well as the dialog surface. */
+    div[data-testid="stDialog"] > div {
+        box-sizing: border-box !important;
+        width: min(820px, calc(100vw - 2rem)) !important;
+        max-width: calc(100vw - 2rem) !important;
+        margin: auto !important;
+    }
+    div[data-testid="stDialog"] section[role="dialog"] {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 88vh !important;
+        overflow-y: auto !important;
+    }
     div[data-testid="stDialog"] section[role="dialog"] h2,
     div[data-testid="stDialog"] section[role="dialog"] h2 > span,
     div[data-testid="stDialog"] section[role="dialog"] h2 > span > div,
