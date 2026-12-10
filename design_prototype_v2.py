@@ -1228,6 +1228,15 @@ def _case_study_link(token: str, *, auto_open: bool = False) -> None:
         )
 
 
+def _case_study_initial_upper(value: Any) -> str:
+    """Uppercase the first alphabetic character without changing the rest of the text."""
+    text = str(value)
+    for index, character in enumerate(text):
+        if character.isalpha():
+            return text[:index] + character.upper() + text[index + 1:]
+    return text
+
+
 def _case_study_plain_text(case: dict[str, Any]) -> str:
     lines = [
         "DATA PRIVACY IMPACT ASSESSMENT",
@@ -1247,11 +1256,11 @@ def _case_study_plain_text(case: dict[str, Any]) -> str:
                 "",
                 f"{field['key']} · {field['label']}",
                 f"Prompt: {field['prompt']}",
-                f"Sample response: {field['response']}",
+                f"Sample response: {_case_study_initial_upper(field['response'])}",
             ])
             if field["suggested_choice"]:
                 lines.append(f"Suggested choice (not pre-filled): {field['suggested_choice']}")
-                lines.append(f"Rationale: {field['choice_rationale']}")
+                lines.append(f"Rationale: {_case_study_initial_upper(field['choice_rationale'])}")
     lines.extend([
         "",
         "Suggested choices are provisional practice prompts only. They do not establish a lawful basis, adequacy decision, risk rating, or final DPIA decision.",
@@ -1276,14 +1285,19 @@ def _render_case_study_answers(config: dict[str, Any]) -> None:
         )
 
     summary_rows = "".join(
-        f"<tr><th scope='row'>{escape(str(label))}</th><td>{escape(str(value))}</td></tr>"
+        (
+            f"<tr><th scope='row'>{escape(str(label))}</th>"
+            f"<td class='case-study-long'>{escape(str(value))}</td></tr>"
+            if len(str(value)) > 72 or "\n" in str(value)
+            else f"<tr><th scope='row'>{escape(str(label))}</th><td>{escape(str(value))}</td></tr>"
+        )
         for label, value in case["summary"].items()
     )
     sections_html = []
     for section in case["sections"]:
         fields_html = []
         for field in section["fields"]:
-            response = str(field["response"])
+            response = _case_study_initial_upper(field["response"])
             response_button = add_copy_button(response, "response")
             parts = [
                 f"<article class='case-study-field'><h3>{escape(str(field['key']))} · {escape(str(field['label']))}</h3>",
@@ -1293,14 +1307,14 @@ def _render_case_study_answers(config: dict[str, Any]) -> None:
             ]
             if field["suggested_choice"]:
                 choice_text = (
-                    f"Suggested response choice: {field['suggested_choice']}\n"
-                    f"Rationale: {field['choice_rationale']}"
+                    f"Suggested response choice: {_case_study_initial_upper(field['suggested_choice'])}\n"
+                    f"Rationale: {_case_study_initial_upper(field['choice_rationale'])}"
                 )
                 choice_button = add_copy_button(choice_text, "suggested choice and rationale")
                 parts.extend([
                     f"<div class='case-study-response-heading'><h4>Suggested response choice — not pre-filled</h4>{choice_button}</div>",
-                    f"<p class='case-study-answer'>{escape(str(field['suggested_choice']))}</p>",
-                    f"<p class='case-study-note'><strong>Rationale:</strong> {escape(str(field['choice_rationale']))}</p>",
+                    f"<p class='case-study-answer'>{escape(_case_study_initial_upper(field['suggested_choice']))}</p>",
+                    f"<p class='case-study-note'><strong>Rationale:</strong> {escape(_case_study_initial_upper(field['choice_rationale']))}</p>",
                 ])
             parts.append("</article>")
             fields_html.append("".join(parts))
@@ -1320,7 +1334,9 @@ def _render_case_study_answers(config: dict[str, Any]) -> None:
 html,body{{margin:0;padding:0;background:#f4f6f8;color:#171717;font-family:Arial,sans-serif;font-size:12pt;line-height:1.5}}
 .case-study-shell{{width:min(210mm,calc(100% - 32px));margin:24px auto 40px}}
 .case-study-page{{width:100%;min-height:297mm;padding:20mm;background:#fff;border:1px solid #cbd5e1;box-shadow:0 8px 28px rgba(15,23,42,.12)}}
-.case-study-page p,.case-study-page li,.case-study-page td,.case-study-page th{{font-size:12pt;line-height:1.5;text-align:justify;text-align-last:left;text-justify:inter-word;overflow-wrap:anywhere}}
+.case-study-page p,.case-study-page li{{font-size:12pt;line-height:1.5;text-align:justify;text-align-last:left;text-justify:inter-word;overflow-wrap:anywhere}}
+.case-study-page td,.case-study-page th{{font-size:12pt;line-height:1.5;text-align:left;overflow-wrap:anywhere}}
+.case-study-page td.case-study-long{{text-align:justify;text-align-last:left;text-justify:inter-word}}
 .case-study-kicker{{margin:0 0 8px;color:#5b3f8c;font-size:10pt;font-weight:700;letter-spacing:.08em;text-align:center;text-transform:uppercase}}
 .case-study-title{{margin:4px 0 8px;color:#5b3f8c;font-size:18pt;line-height:1.25;text-align:center}}
 .case-study-intro{{margin:0 0 20px}}
@@ -1389,7 +1405,7 @@ window.addEventListener('load',reportFrameHeight);
 if(window.ResizeObserver){{new ResizeObserver(reportFrameHeight).observe(document.querySelector('.case-study-page'));}}
 requestAnimationFrame(()=>requestAnimationFrame(reportFrameHeight));
 </script></body></html>"""
-    st.components.v1.html(doc_html, height=component_height, scrolling=False)
+    st.components.v1.html(doc_html, height=component_height, scrolling=True)
 
 
 def _reset_case_setup_choices() -> None:
