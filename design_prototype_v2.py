@@ -127,7 +127,8 @@ st.markdown(
         width: 100% !important;
         text-align: center !important;
     }
-    div[data-testid="stDialog"] [data-testid="stVerticalBlockBorderWrapper"] { border: 0 !important; box-shadow: none !important; }
+    div[data-testid="stDialog"] [data-testid="stVerticalBlockBorderWrapper"] { border: 1px solid #c4b5d8 !important; border-radius: .7rem !important; background: linear-gradient(145deg, #ffffff, #f7f2fb) !important; box-shadow: 0 4px 14px rgba(91,63,140,.12) !important; }
+    div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] { border: 0 !important; padding: .35rem !important; }
     div[data-testid="stDialog"] button[kind="primary"], div[role="dialog"] button[kind="primary"] { background: #006b4f !important; border-color: #006b4f !important; }
     div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] button { min-height: 3rem !important; white-space: normal !important; border: 2px solid #5b3f8c !important; border-radius: .55rem !important; color: #42245f !important; font-weight: 750 !important; transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease; }
     div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] button:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(91,63,140,.2); background: #f4effa !important; }
