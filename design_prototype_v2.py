@@ -69,7 +69,15 @@ st.markdown(
     .case-study-copy { color: var(--muted); line-height: 1.45; text-align: center; max-width: 54rem; margin: 0 auto .9rem; }
     div[data-testid="stDialog"] h2, div[role="dialog"] h2 { text-align: center !important; color: #5b3f8c !important; }
     div[data-testid="stDialog"] { align-items: center !important; }
-    div[data-testid="stDialog"] section[role="dialog"] { max-height: 90vh !important; overflow-y: auto !important; }
+    div[data-testid="stDialog"] section[role="dialog"] { width: min(900px, calc(100vw - 2rem)) !important; max-width: calc(100vw - 2rem) !important; max-height: 88vh !important; overflow-y: auto !important; }
+    div[data-testid="stDialog"] section[role="dialog"] h2,
+    div[data-testid="stDialog"] section[role="dialog"] h2 > span,
+    div[data-testid="stDialog"] section[role="dialog"] h2 > span > div,
+    div[data-testid="stDialog"] section[role="dialog"] h2 > span > div p {
+        display: block !important;
+        width: 100% !important;
+        text-align: center !important;
+    }
     div[data-testid="stDialog"] [data-testid="stVerticalBlockBorderWrapper"] { border: 0 !important; box-shadow: none !important; }
     div[data-testid="stDialog"] button[kind="primary"], div[role="dialog"] button[kind="primary"] { background: #006b4f !important; border-color: #006b4f !important; }
     .case-study-link { display: inline-block; margin: .5rem 0 1rem; padding: .6rem .9rem; border: 1px solid #5b3f8c; border-radius: .35rem; color: #4b2f73 !important; background: #f4effa; font-weight: 700; text-decoration: none !important; }
