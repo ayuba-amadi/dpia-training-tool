@@ -1359,10 +1359,20 @@ html,body{{margin:0;padding:0;background:#f4f6f8;color:#171717;font-family:Arial
 <script>
 const copyMap={payload};
 async function copyValue(value){{
-  if(navigator.clipboard && window.isSecureContext){{await navigator.clipboard.writeText(value);return;}}
-  const area=document.createElement('textarea');area.value=value;area.setAttribute('readonly','');
-  area.style.position='fixed';area.style.left='-9999px';document.body.appendChild(area);area.select();
-  const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('Clipboard unavailable');
+  const clipboardTargets=[window.navigator,window.parent&&window.parent.navigator];
+  for(const target of clipboardTargets){{
+    try{{if(target&&target.clipboard&&window.isSecureContext){{await target.clipboard.writeText(value);return;}}}}catch(error){{}}
+  }}
+  const documents=[document];try{{if(window.parent&&window.parent.document!==document)documents.push(window.parent.document);}}catch(error){{}}
+  for(const targetDocument of documents){{
+    try{{
+      const area=targetDocument.createElement('textarea');area.value=value;area.setAttribute('readonly','');
+      area.style.position='fixed';area.style.left='0';area.style.top='0';area.style.opacity='0';
+      targetDocument.body.appendChild(area);area.focus();area.select();area.setSelectionRange(0,area.value.length);
+      const ok=targetDocument.execCommand('copy');area.remove();if(ok)return;
+    }}catch(error){{}}
+  }}
+  throw new Error('Clipboard unavailable');
 }}
 document.addEventListener('click',async(event)=>{{
   const button=event.target.closest('[data-copy-id]');if(!button)return;
