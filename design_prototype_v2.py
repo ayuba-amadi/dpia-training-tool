@@ -399,12 +399,12 @@ st.markdown(
         box-sizing: border-box !important;
         width: 100% !important;
         max-width: 100% !important;
-        margin-top: -2px !important;
+        margin-top: 0 !important;
         overflow: visible !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) {
-        margin-top: 1.4rem !important;
-        border: 0 !important;
+        margin-top: 1.1rem !important;
+        border-top: 3px solid #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(#section-01) {
         margin-top: 0 !important;
@@ -412,7 +412,7 @@ st.markdown(
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
         box-sizing: border-box !important;
         min-width: 0 !important;
-        border: 2px solid var(--line) !important;
+        border: 1px solid #000 !important;
         border-radius: 0 !important;
         overflow: visible !important;
     }
@@ -420,10 +420,10 @@ st.markdown(
         border-right-width: 0 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.column-head) > div[data-testid="stColumn"] {
-        border-bottom: 2px solid var(--line) !important;
+        border-bottom: 2px solid #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"] {
-        border: 2px solid var(--line) !important;
+        border: 1px solid #000 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"]:has(.section-title) > div[data-testid="stColumn"]:not(:last-child) {
         border-right-width: 0 !important;
@@ -843,9 +843,10 @@ def _output_text(values: dict[str, str], key: str) -> str:
 
 
 def _set_cell_shading(cell, fill: str) -> None:
+    """Keep exported documents white while retaining the table structure."""
     props = cell._tc.get_or_add_tcPr()
     shade = props.find(qn("w:shd")) or OxmlElement("w:shd")
-    shade.set(qn("w:fill"), fill)
+    shade.set(qn("w:fill"), "FFFFFF")
     if shade.getparent() is None:
         props.append(shade)
 
@@ -969,13 +970,10 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
             new_page()
 
     def box(x: float, y0: float, w: float, h: float, fill: str | None = None) -> None:
-        if fill:
-            pdf.setFillColor(colors.HexColor(fill))
-            pdf.rect(x, y0, w, h, fill=1, stroke=0)
         pdf.setStrokeColor(colors.black)
         pdf.rect(x, y0, w, h, fill=0, stroke=1)
 
-    def cell_text(text: str, x: float, y0: float, w: float, h: float, *, bold: bool = False, center: bool = False) -> None:
+    def cell_text(text: str, x: float, y0: float, w: float, h: float, *, bold: bool = False, center: bool = False, justify: bool = False) -> None:
         font = "Times-Bold" if bold else "Times-Roman"
         pdf.setFont(font, 8.3)
         lines = _wrap_pdf(text, w - 8, font, 8.3)
@@ -984,6 +982,14 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
         for index, line in enumerate(lines[:max(1, int((h - 5) / line_h))]):
             if center:
                 pdf.drawCentredString(x + w / 2, start - index * line_h, line)
+            elif justify and index < len(lines) - 1 and " " in line:
+                words = line.split()
+                text_width = stringWidth(line, font, 8.3)
+                spacing = (w - 8 - text_width) / (len(words) - 1)
+                text_object = pdf.beginText(x + 4, start - index * line_h)
+                text_object.setWordSpace(max(0, spacing))
+                text_object.textOut(" ".join(words))
+                pdf.drawText(text_object)
             else:
                 pdf.drawString(x + 4, start - index * line_h, line)
 
@@ -1031,7 +1037,7 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
                         pdf.drawString(radio_x + 11, radio_y + 2, option)
                         radio_x += max(42, stringWidth(option, "Times-Roman", 7) + 22)
             else:
-                cell_text(value, col_x[2], y-h, col_x[3]-col_x[2], h)
+                cell_text(value, col_x[2], y-h, col_x[3]-col_x[2], h, justify=_is_long_response(value))
             y -= h
         if assessment:
             instruction_lines = _wrap_pdf("ASSESSMENT\n" + assessment, right-left-8)

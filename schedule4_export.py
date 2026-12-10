@@ -26,11 +26,11 @@ from reportlab.lib.units import mm
 from reportlab.platypus import LongTable, PageBreak, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
 
-GREEN = "176B52"
-PALE = "F0F8DD"
-YELLOW = "F7F1C9"
-INK = "17212B"
-LINE = "6F8D79"
+GREEN = "FFFFFF"
+PALE = "FFFFFF"
+YELLOW = "FFFFFF"
+INK = "000000"
+LINE = "000000"
 
 
 def _plain(value: Any) -> str:
@@ -207,7 +207,7 @@ def generate_docx(sections: list[dict[str, Any]], state: dict[str, Any]) -> byte
             cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
             label = part.get("number", "") if idx == 0 else (part.get("heading", "") if idx == 1 else "")
             _docx_set_cell_text(
-                cell, label, bold=True, color="FFFFFF",
+                cell, label, bold=True, color=INK,
                 align=WD_ALIGN_PARAGRAPH.CENTER, size=11,
             )
         heading.cells[1].merge(heading.cells[2])
@@ -219,7 +219,7 @@ def generate_docx(sections: list[dict[str, Any]], state: dict[str, Any]) -> byte
             _docx_cell_margins(cell, top=95, start=100, bottom=95, end=100)
             _docx_cell_shading(cell, PALE)
             cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-            _docx_set_cell_text(cell, label, bold=True, color=GREEN, align=WD_ALIGN_PARAGRAPH.CENTER, size=10)
+            _docx_set_cell_text(cell, label, bold=True, color=INK, align=WD_ALIGN_PARAGRAPH.CENTER, size=10)
 
         for item in part.get("rows", []):
             kind = item.get("kind", "text")
@@ -233,7 +233,7 @@ def generate_docx(sections: list[dict[str, Any]], state: dict[str, Any]) -> byte
                 _docx_cell_shading(merged, YELLOW)
                 _docx_set_cell_text(merged, "ASSESSMENT\n" + instruction, bold=False, size=10)
                 merged.paragraphs[0].runs[0].bold = True
-                merged.paragraphs[0].runs[0].font.color.rgb = RGBColor.from_string(GREEN)
+                merged.paragraphs[0].runs[0].font.color.rgb = RGBColor.from_string(INK)
 
                 answer = _state_value(item, state)
                 _docx_add_row(table, ["", "Assessment response", answer], center_first=True, justify_response=True)
@@ -286,7 +286,7 @@ def generate_pdf(sections: list[dict[str, Any]], state: dict[str, Any]) -> bytes
     base = getSampleStyleSheet()
     title_style = ParagraphStyle("DPIATitle", parent=base["Title"], fontName="Helvetica-Bold", fontSize=16, leading=19, textColor=colors.HexColor("#" + GREEN), alignment=TA_CENTER, spaceAfter=5)
     intro_style = ParagraphStyle("DPIAIntro", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=8.5, leading=11, textColor=colors.HexColor("#" + INK), alignment=TA_CENTER, spaceAfter=10)
-    head_style = ParagraphStyle("DPIAHead", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=9, leading=11, textColor=colors.white, alignment=TA_CENTER)
+    head_style = ParagraphStyle("DPIAHead", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=9, leading=11, textColor=colors.black, alignment=TA_CENTER)
     col_style = ParagraphStyle("DPIACol", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=8.5, leading=10, textColor=colors.HexColor("#" + GREEN), alignment=TA_CENTER)
     body_style = ParagraphStyle("DPIABody", parent=base["BodyText"], fontName="Helvetica", fontSize=8.5, leading=11, textColor=colors.HexColor("#" + INK), alignment=TA_LEFT, splitLongWords=1)
     prompt_style = ParagraphStyle("DPIAPrompt", parent=body_style, fontSize=8.5, leading=11)
