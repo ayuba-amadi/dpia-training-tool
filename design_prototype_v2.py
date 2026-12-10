@@ -12,7 +12,10 @@ from copy import deepcopy
 from html import escape
 from io import BytesIO
 from pathlib import Path
+import json
 import re
+from typing import Any
+from urllib.parse import quote
 
 import streamlit as st
 from docx import Document
@@ -30,6 +33,13 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
+
+from case_studies import (
+    SECTOR_TEMPLATES,
+    decode_config,
+    encode_config,
+    generate_case_study,
+)
 
 
 st.set_page_config(
@@ -50,6 +60,14 @@ st.markdown(
     h1, h2, h3 { color: #000; letter-spacing: -0.02em; }
     .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: #5b3f8c; font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
+    .case-study-marker { display: none; }
+    .case-study-shell { max-width: 900px; margin: 0 auto; }
+    .case-study-kicker { color: #5b3f8c; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-align: center; text-transform: uppercase; }
+    .case-study-copy { color: var(--muted); line-height: 1.5; text-align: center; }
+    .case-study-link { display: inline-block; margin: .5rem 0 1rem; padding: .6rem .9rem; border: 1px solid #5b3f8c; border-radius: .35rem; color: #4b2f73 !important; background: #f4effa; font-weight: 700; text-decoration: none !important; }
+    .case-study-link:hover, .case-study-link:focus-visible { background: #e9def5; color: #2f2340 !important; }
+    .case-study-answer-label { margin: .8rem 0 .2rem; font-weight: 700; }
+    @media (max-width: 900px) { .case-study-shell { max-width: 100%; } }
     .section-table { margin-top: 2rem; }
     html, body, [data-testid="stAppViewContainer"] { scroll-padding-top: 4.5rem; }
     #section-01, #section-02, #section-03, #section-04, #section-05, #section-06, #section-06a, #section-07, #section-08, #section-09, #section-10, #section-10a { scroll-margin-top: 4.5rem; }
@@ -1070,6 +1088,168 @@ def generate_pdf(values: dict[str, str], *, fillable: bool = False) -> bytes:
 
 def generate_fillable_pdf(values: dict[str, str] | None = None) -> bytes:
     return generate_pdf(values or {}, fillable=True)
+
+
+def _case_study_link(token: str, *, auto_open: bool = False) -> None:
+    encoded = quote(token, safe="")
+    link = f"?case_study={encoded}"
+    st.markdown(
+        f'<a class="case-study-link" href="{escape(link, quote=True)}" target="_blank" '
+        f'rel="noopener noreferrer">Open generated case study in a new tab</a>',
+        unsafe_allow_html=True,
+    )
+    if auto_open:
+        st.markdown(
+            f'<script>(function() {{ const url = new URL({json.dumps(link)}, window.location.href).href; '
+            f'window.setTimeout(() => window.open(url, "_blank", "noopener,noreferrer"), 80); }})();</script>',
+            unsafe_allow_html=True,
+        )
+
+
+def _render_case_study_answers(config: dict[str, Any]) -> None:
+    case = generate_case_study(config)
+    st.markdown('<div class="case-study-shell">', unsafe_allow_html=True)
+    st.markdown('<div class="case-study-kicker">Fictional training aid</div>', unsafe_allow_html=True)
+    st.title("Generated DPIA practice case study")
+    st.markdown(
+        '<p class="case-study-copy">Copy sample answers into the original DPIA tab as a learning aid. '
+        'This is not legal advice, an NDPC determination, or an official filing.</p>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(f"**Scenario overview**\n\n{case['overview']}")
+    st.subheader("Configuration summary")
+    st.table([(key, value) for key, value in case["summary"].items()])
+    st.info("Suggested choices are provisional practice prompts only. They do not establish a lawful basis, adequacy decision, risk rating, or final DPIA decision.")
+    st.markdown('<a class="case-study-link" href="?blank=1">Open a blank DPIA</a>', unsafe_allow_html=True)
+    for section in case["sections"]:
+        with st.expander(f"{section['code']} · {section['title']}", expanded=section["code"] == "01"):
+            for field in section["fields"]:
+                st.markdown(f"**{field['key']} · {field['label']}**")
+                st.caption(field["prompt"])
+                st.code(field["response"], language=None)
+                if field["suggested_choice"]:
+                    st.caption("Suggested response choice — not pre-filled")
+                    st.code(field["suggested_choice"], language=None)
+                    st.caption(f"Rationale: {field['choice_rationale']}")
+    st.markdown('</div>', unsafe_allow_html=True)
+
+
+def _render_case_study_setup() -> bool:
+    _, center, _ = st.columns([0.14, 0.72, 0.14])
+    with center:
+        with st.container(border=True):
+            st.markdown('<div class="case-study-marker"></div>', unsafe_allow_html=True)
+            st.markdown('<div class="case-study-kicker">Start a practice session</div>', unsafe_allow_html=True)
+            st.header("Choose how to begin")
+            st.markdown(
+                '<p class="case-study-copy">Start with a blank DPIA or configure a deterministic fictional case study. '
+                'Your choices remain in this browser session only.</p>',
+                unsafe_allow_html=True,
+            )
+            entry = st.radio(
+                "Session starting point",
+                ["Continue with a blank DPIA", "Configure a practice case study"],
+                index=None,
+                key="case_study_entry_choice",
+            )
+            if entry == "Continue with a blank DPIA":
+                if st.button("Open blank DPIA", type="primary", use_container_width=True):
+                    st.session_state["case_study_setup_complete"] = True
+                    st.rerun()
+                return False
+            if entry != "Configure a practice case study":
+                return False
+
+            st.subheader("Scenario")
+            sector = st.selectbox("Sector template", list(SECTOR_TEMPLATES), index=None, key="case_setup_sector")
+            organisation_type = None
+            if sector:
+                options = SECTOR_TEMPLATES[sector]["organisation_types"]
+                current_type = st.session_state.get("case_setup_organisation_type")
+                if current_type not in options:
+                    st.session_state.pop("case_setup_organisation_type", None)
+                organisation_type = st.selectbox(
+                    "Fictional organisation type",
+                    options,
+                    index=None,
+                    key="case_setup_organisation_type",
+                )
+            purpose = st.text_area("Main processing purpose", key="case_setup_purpose")
+
+            st.subheader("People, data, and decisions")
+            data_subjects = st.text_area("Data subjects", key="case_setup_data_subjects")
+            data_categories = st.multiselect(
+                "Personal-data categories",
+                ["Contact", "Identity", "Health / safety", "Financial", "Employment / contractor", "Location / device", "Transaction", "Operational records", "Other"],
+                default=[],
+                key="case_setup_data_categories",
+            )
+            sensitive_data = st.selectbox("Sensitive or special-category data involved?", ["Yes", "No", "Unknown"], index=None, key="case_setup_sensitive_data")
+            financial_data = st.selectbox("Financial data involved?", ["Yes", "No", "Unknown"], index=None, key="case_setup_financial_data")
+            identity_data = st.selectbox("Identity data involved?", ["Yes", "No", "Unknown"], index=None, key="case_setup_identity_data")
+            processing_mode = st.selectbox("Processing mode", ["Automated", "Manual", "Both", "Unknown"], index=None, key="case_setup_processing_mode")
+            affected_people = st.number_input("Approximate number of people affected", min_value=0, step=1, value=None, key="case_setup_affected_people")
+            profiling = st.selectbox("Profiling or automated decision-making?", ["Yes", "No", "Unknown"], index=None, key="case_setup_profiling")
+            human_review = st.selectbox("Human review of decisions?", ["Yes", "No", "Unknown"], index=None, key="case_setup_human_review")
+
+            st.subheader("Operations and safeguards")
+            data_sources = st.text_area("Data sources", key="case_setup_data_sources")
+            third_parties = st.text_area("Third-party processors or service providers", key="case_setup_third_parties")
+            locations = st.text_area("Storage and processing locations", key="case_setup_locations")
+            cross_border = st.selectbox("Cross-border transfer", ["Yes", "No", "Unknown"], index=None, key="case_setup_cross_border")
+            transfer_countries = ""
+            if cross_border in {"Yes", "Unknown"}:
+                transfer_countries = st.text_input("Country details (if known)", key="case_setup_transfer_countries")
+            retention = st.text_area("Retention approach, or explain if not yet defined", key="case_setup_retention")
+            safeguards = st.text_area("Security and organisational safeguards", key="case_setup_safeguards")
+
+            st.subheader("Consultation and evidence")
+            consultation = st.text_area("Consultation with affected groups", key="case_setup_consultation")
+            uncertainties = st.text_area("Known uncertainties or evidence gaps", key="case_setup_uncertainties")
+
+            if st.button("Generate case study", type="primary", use_container_width=True):
+                if not sector or not organisation_type:
+                    st.error("Choose a sector and fictional organisation type before generating the case study.")
+                else:
+                    config = {
+                        "sector": sector, "organisation_type": organisation_type, "purpose": purpose,
+                        "processing_mode": processing_mode, "data_subjects": data_subjects,
+                        "data_categories": data_categories, "sensitive_data": sensitive_data,
+                        "financial_data": financial_data, "identity_data": identity_data,
+                        "affected_people": affected_people, "data_sources": data_sources,
+                        "profiling": profiling, "human_review": human_review, "third_parties": third_parties,
+                        "locations": locations, "cross_border": cross_border, "transfer_countries": transfer_countries,
+                        "retention": retention, "safeguards": safeguards, "consultation": consultation,
+                        "uncertainties": uncertainties,
+                    }
+                    st.session_state["case_study_setup_complete"] = True
+                    st.session_state["case_study_generated_token"] = encode_config(config)
+                    st.session_state["case_study_auto_open"] = True
+                    st.rerun()
+    return False
+
+
+if st.query_params.get("case_study"):
+    case_config = decode_config(str(st.query_params.get("case_study")))
+    if case_config is None:
+        st.error("This fictional case-study link is invalid or incomplete.")
+        st.markdown('<a class="case-study-link" href="?blank=1">Open a blank DPIA</a>', unsafe_allow_html=True)
+    else:
+        _render_case_study_answers(case_config)
+    st.stop()
+
+if st.query_params.get("blank") == "1":
+    st.session_state["case_study_setup_complete"] = True
+
+if not st.session_state.get("case_study_setup_complete"):
+    _render_case_study_setup()
+    st.stop()
+
+if st.session_state.get("case_study_generated_token"):
+    _case_study_link(
+        st.session_state["case_study_generated_token"],
+        auto_open=st.session_state.pop("case_study_auto_open", False),
+    )
 
 
 with st.sidebar:
