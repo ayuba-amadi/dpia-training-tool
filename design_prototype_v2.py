@@ -48,7 +48,7 @@ st.markdown(
     .block-container { max-width: 1500px; padding-top: 1.15rem; padding-bottom: 4rem; }
     section[data-testid="stSidebar"] .block-container { padding-top: 1.15rem !important; }
     h1, h2, h3 { color: #000; letter-spacing: -0.02em; }
-    .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: #000; font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
+    .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: #5b3f8c; font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
     .section-table { margin-top: 2rem; }
     html, body, [data-testid="stAppViewContainer"] { scroll-padding-top: 4.5rem; }
@@ -81,41 +81,47 @@ st.markdown(
     .choice-description:last-child { margin-bottom: 0; }
     .choice-description strong { color: var(--green); }
     section[data-testid="stSidebar"], div[data-testid="stSidebar"] { background: #f7f9fa; }
-    .dpia-sidebar-title { margin: 0 0 .2rem; color: var(--green); font-size: 1.35rem; line-height: 1.15; }
-    .dpia-sidebar-description { margin: 0 0 1rem; color: var(--muted); font-size: .86rem; line-height: 1.4; }
-    .dpia-sidebar-nav { display: flex; flex-direction: column; gap: .45rem; }
+    .dpia-sidebar-title { margin: 0 0 .2rem; color: #5b3f8c; font-size: 1.35rem; line-height: 1.15; text-align: center; }
+    .dpia-sidebar-description { margin: 0 auto 1rem; color: var(--muted); font-size: .86rem; line-height: 1.4; text-align: center; }
+    .dpia-sidebar-nav { display: flex; flex-direction: column; gap: .45rem; align-items: stretch; text-align: center; }
     section[data-testid="stSidebar"] a.dpia-nav-card,
     div[data-testid="stSidebar"] a.dpia-nav-card {
         box-sizing: border-box;
         display: flex !important;
         align-items: center !important;
+        justify-content: center !important;
+        align-self: stretch !important;
         width: 100% !important;
         min-height: 2.75rem;
         padding: .62rem .7rem !important;
-        border: 1px solid var(--line) !important;
+        border: 1px solid #d6cce5 !important;
         border-radius: .35rem !important;
         background: #ffffff !important;
-        color: var(--green) !important;
+        color: #2f2340 !important;
         font-size: .91rem !important;
         font-weight: 650 !important;
         line-height: 1.25 !important;
+        text-align: center !important;
+        cursor: pointer;
         text-decoration: none !important;
         overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        hyphens: auto;
         white-space: normal !important;
         transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease;
     }
     section[data-testid="stSidebar"] a.dpia-nav-card:hover,
     div[data-testid="stSidebar"] a.dpia-nav-card:hover {
-        background: var(--pale) !important;
-        border-color: var(--green) !important;
-        color: var(--green) !important;
+        background: #f4effa !important;
+        border-color: #5b3f8c !important;
+        color: #4b2f73 !important;
     }
     section[data-testid="stSidebar"] a.dpia-nav-card:focus-visible,
     div[data-testid="stSidebar"] a.dpia-nav-card:focus-visible {
-        outline: 3px solid #8bb8a0;
+        outline: 3px solid #a88bc8;
         outline-offset: 2px;
-        background: var(--pale) !important;
-        border-color: var(--green) !important;
+        background: #f4effa !important;
+        border-color: #5b3f8c !important;
     }
     body:has(#section-01:target) section[data-testid="stSidebar"] a[href="#section-01"],
     body:has(#section-02:target) section[data-testid="stSidebar"] a[href="#section-02"],
@@ -141,9 +147,14 @@ st.markdown(
     body:has(#section-09:target) div[data-testid="stSidebar"] a[href="#section-09"],
     body:has(#section-10:target) div[data-testid="stSidebar"] a[href="#section-10"],
     body:has(#section-10a:target) div[data-testid="stSidebar"] a[href="#section-10a"] {
-        background: var(--pale) !important;
-        border-color: var(--green) !important;
-        box-shadow: inset .25rem 0 0 var(--green) !important;
+        background: #f4effa !important;
+        border-color: #5b3f8c !important;
+        color: #4b2f73 !important;
+        box-shadow: inset .25rem 0 0 #5b3f8c !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        section[data-testid="stSidebar"] a.dpia-nav-card,
+        div[data-testid="stSidebar"] a.dpia-nav-card { transition: none; }
     }
     @media (max-width: 900px) {
         .block-container { padding-left: .75rem; padding-right: .75rem; }
@@ -210,20 +221,6 @@ st.markdown(
         border-top: 3px solid var(--green) !important;
     }
     div[data-testid="stHorizontalBlock"]:has(#section-01) { margin-top: 0 !important; }
-    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-        padding-top: 0 !important;
-        transform: translateY(-1.35rem);
-    }
-    section[data-testid="stSidebar"] .block-container {
-        padding-top: 0 !important;
-    }
-    @media (max-width: 900px) {
-        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-            transform: none;
-        }
-    }
-
-
     /* Streamlit renders each Schedule 4 row in a separate block. Remove only the
        main form's default vertical block gap so table borders meet continuously. */
     main[data-testid="stMain"] [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
@@ -245,16 +242,6 @@ st.markdown(
         border-top: 3px solid var(--green) !important;
     }
     div[data-testid="stHorizontalBlock"]:has(#section-01) { border-top-width: 0 !important; }
-    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-        transform: translateY(-2.6rem) !important;
-    }
-    @media (max-width: 900px) {
-        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-            transform: none !important;
-        }
-    }
-
-
     /* Custom HTML inside st.markdown can exceed Streamlit's measured element box.
        Let those content wrappers size to their rendered text so cell borders grow with it. */
     div[data-testid="stElementContainer"]:has(.prompt),
@@ -396,15 +383,17 @@ st.markdown(
         }
     }
 
-    /* Production grid override: one shared edge, a true header/content separator,
-       safe title clearance, and no selectors outside the main Schedule 4 form. */
+    /* Masthead/sidebar alignment and production grid overrides. */
     main[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
-        padding-top: 3.5rem !important;
+        padding-top: 4.75rem !important;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        padding-top: 3.5rem !important;
+        padding-top: 4.75rem !important;
         transform: none !important;
+    }
+    section[data-testid="stSidebar"] .block-container {
+        padding-top: 0 !important;
     }
     main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
         box-sizing: border-box !important;
@@ -471,10 +460,10 @@ st.markdown(
     }
     @media (max-width: 900px) {
         main[data-testid="stMain"] [data-testid="stMainBlockContainer"] {
-            padding-top: 3.75rem !important;
+            padding-top: 4.5rem !important;
         }
         section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-            padding-top: 3.75rem !important;
+            padding-top: 4.5rem !important;
         }
         main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
             flex-direction: row !important;
