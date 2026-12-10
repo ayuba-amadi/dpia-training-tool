@@ -63,10 +63,45 @@ st.markdown(
     .page-title { box-sizing: border-box; width: 100%; margin: 0 auto .35rem !important; color: #5b3f8c; font-size: 2rem !important; line-height: 1.2; text-align: center !important; }
     .intro-line { color: var(--muted); font-size: 12pt; line-height: 1.4; margin: 0 0 1.7rem; text-align: center; }
     .case-study-marker { display: none; }
-    .case-study-shell { max-width: 900px; margin: 0 auto; }
-    .case-study-kicker { color: #5b3f8c; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-align: center; text-transform: uppercase; margin: 0 0 .25rem; }
-    .case-study-title { margin: .15rem auto .35rem !important; text-align: center !important; color: #5b3f8c !important; line-height: 1.2 !important; }
-    .case-study-copy { color: var(--muted); line-height: 1.45; text-align: center; max-width: 54rem; margin: 0 auto .9rem; }
+    .case-study-shell { width: min(210mm, calc(100% - 2rem)); margin: 1.5rem auto 3rem; }
+    .case-study-toolbar { width: min(210mm, calc(100% - 2rem)); margin: 1rem auto .75rem; text-align: center; }
+    .case-study-page {
+        box-sizing: border-box; width: 100%; min-height: 297mm; padding: 20mm;
+        margin: 0 auto; background: #fff; color: #171717; border: 1px solid #d1d5db;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, .12);
+        font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.5;
+    }
+    .case-study-page, .case-study-page * { box-sizing: border-box; }
+    .case-study-page p, .case-study-page li, .case-study-page td, .case-study-page th {
+        font-size: 12pt; line-height: 1.5;
+    }
+    .case-study-kicker { color: #5b3f8c; font-size: 10pt; font-weight: 700; letter-spacing: .08em; text-align: center; text-transform: uppercase; margin: 0 0 .35rem; }
+    .case-study-title { margin: .15rem auto .35rem !important; text-align: center !important; color: #5b3f8c !important; line-height: 1.25 !important; font-size: 18pt !important; }
+    .case-study-copy { color: var(--muted); line-height: 1.5; text-align: center; margin: 0 auto 1.3rem; }
+    .case-study-overview { text-align: left; margin: .35rem 0 1rem; }
+    .case-study-page h2 { margin: 1.4rem 0 .65rem; color: #174c3b; font-size: 14pt; line-height: 1.35; text-align: center; }
+    .case-study-page h3 { margin: 1rem 0 .25rem; color: #202020; font-size: 12pt; line-height: 1.5; text-align: left; }
+    .case-study-page h4 { margin: .65rem 0 .15rem; color: #174c3b; font-size: 12pt; line-height: 1.5; text-align: left; }
+    .case-study-page p { margin: 0 0 .55rem; text-align: left; overflow-wrap: anywhere; }
+    .case-study-summary { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; }
+    .case-study-summary th, .case-study-summary td { padding: .42rem .5rem; border: 1px solid #777; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .case-study-summary th { width: 34%; background: #f1f5f3; font-weight: 700; }
+    .case-study-field { margin: 0 0 .8rem; }
+    .case-study-answer { white-space: pre-wrap; margin: .2rem 0 .45rem; padding: .45rem .6rem; background: #f7faf8; border-left: 3px solid #006b4f; overflow-wrap: anywhere; }
+    .case-study-page .case-study-note { color: #4b5563; font-style: italic; }
+    .case-study-copy-button { border: 1px solid #5b3f8c; border-radius: .45rem; padding: .65rem 1.1rem; background: #5b3f8c; color: #fff; font-weight: 700; font-size: 11pt; cursor: pointer; }
+    .case-study-copy-button:hover, .case-study-copy-button:focus-visible { background: #432c69; outline: 3px solid #c4b5d8; outline-offset: 2px; }
+    .case-study-copy-status { display: inline-block; margin-left: .65rem; color: #174c3b; font-size: 10pt; }
+    @media (max-width: 760px) {
+        .case-study-shell, .case-study-toolbar { width: calc(100% - 1rem); }
+        .case-study-page { min-height: 100vh; padding: 1.25rem; box-shadow: 0 4px 14px rgba(15, 23, 42, .1); }
+        .case-study-summary th { width: 40%; }
+    }
+    @media print {
+        .case-study-shell { width: 210mm; margin: 0; }
+        .case-study-page { border: 0; box-shadow: none; }
+        .case-study-toolbar { display: none; }
+    }
     div[data-testid="stDialog"] h2, div[role="dialog"] h2 { text-align: center !important; color: #5b3f8c !important; }
     div[data-testid="stDialog"] { align-items: center !important; }
     /* Streamlit's dialog overlay contains a full-width wrapper around the dialog.
@@ -1189,33 +1224,113 @@ def _case_study_link(token: str, *, auto_open: bool = False) -> None:
         )
 
 
+def _case_study_plain_text(case: dict[str, Any]) -> str:
+    lines = [
+        "DATA PRIVACY IMPACT ASSESSMENT",
+        "PRACTICE CASE STUDY",
+        "",
+        "SCENARIO OVERVIEW",
+        case["overview"],
+        "",
+        "CONFIGURATION SUMMARY",
+    ]
+    for label, value in case["summary"].items():
+        lines.append(f"{label}: {value}")
+    for section in case["sections"]:
+        lines.extend(["", f"{section['code']} · {section['title']}"])
+        for field in section["fields"]:
+            lines.extend([
+                "",
+                f"{field['key']} · {field['label']}",
+                f"Prompt: {field['prompt']}",
+                f"Sample response: {field['response']}",
+            ])
+            if field["suggested_choice"]:
+                lines.append(f"Suggested choice (not pre-filled): {field['suggested_choice']}")
+                lines.append(f"Rationale: {field['choice_rationale']}")
+    lines.extend([
+        "",
+        "Suggested choices are provisional practice prompts only. They do not establish a lawful basis, adequacy decision, risk rating, or final DPIA decision.",
+    ])
+    return "\n".join(lines)
+
+
 def _render_case_study_answers(config: dict[str, Any]) -> None:
     case = generate_case_study(config)
-    st.markdown('<div class="case-study-shell">', unsafe_allow_html=True)
-    st.markdown('<div class="case-study-kicker">DPIA PRACTICE CASE</div>', unsafe_allow_html=True)
-    st.markdown('<h1 class="case-study-title">Generated DPIA practice case study</h1>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="case-study-copy">Copy sample answers into the original DPIA tab as a learning aid. '
-        'This is not legal advice, an NDPC determination, or an official filing.</p>',
-        unsafe_allow_html=True,
+    summary_rows = "".join(
+        f"<tr><th scope='row'>{escape(str(label))}</th><td>{escape(str(value))}</td></tr>"
+        for label, value in case["summary"].items()
     )
-    st.markdown(f"**Scenario overview**\n\n{case['overview']}")
-    st.subheader("Configuration summary")
-    st.table([(key, value) for key, value in case["summary"].items()])
-    st.info("Suggested choices are provisional practice prompts only. They do not establish a lawful basis, adequacy decision, risk rating, or final DPIA decision.")
-    st.markdown('<a class="case-study-link" href="?blank=1">Open a blank DPIA</a>', unsafe_allow_html=True)
+    sections_html = []
     for section in case["sections"]:
-        with st.expander(f"{section['code']} · {section['title']}", expanded=section["code"] == "01"):
-            for field in section["fields"]:
-                st.markdown(f"**{field['key']} · {field['label']}**")
-                st.caption(field["prompt"])
-                st.code(field["response"], language=None)
-                if field["suggested_choice"]:
-                    st.caption("Suggested response choice — not pre-filled")
-                    st.code(field["suggested_choice"], language=None)
-                    st.caption(f"Rationale: {field['choice_rationale']}")
-    st.markdown('</div>', unsafe_allow_html=True)
-
+        fields_html = []
+        for field in section["fields"]:
+            parts = [
+                f"<article class='case-study-field'><h3>{escape(str(field['key']))} · {escape(str(field['label']))}</h3>",
+                f"<p><strong>Prompt:</strong> {escape(str(field['prompt']))}</p>",
+                f"<h4>Sample response</h4><p class='case-study-answer'>{escape(str(field['response']))}</p>",
+            ]
+            if field["suggested_choice"]:
+                parts.extend([
+                    "<p class='case-study-note'><strong>Suggested response choice — not pre-filled:</strong></p>",
+                    f"<p class='case-study-answer'>{escape(str(field['suggested_choice']))}</p>",
+                    f"<p class='case-study-note'><strong>Rationale:</strong> {escape(str(field['choice_rationale']))}</p>",
+                ])
+            parts.append("</article>")
+            fields_html.append("".join(parts))
+        sections_html.append(
+            f"<section><h2>{escape(str(section['code']))} · {escape(str(section['title']))}</h2>{''.join(fields_html)}</section>"
+        )
+    copy_text = _case_study_plain_text(case)
+    js_payload = json.dumps(copy_text, ensure_ascii=False).replace("</", "<\\/")
+    copy_html = f"""<!doctype html><html><head><meta charset="utf-8"></head>
+<body style="margin:0;background:transparent;font-family:Arial,sans-serif;text-align:center">
+<button id="copy-case-study" class="case-study-copy-button" type="button">Copy full case study</button>
+<span id="copy-status" class="case-study-copy-status" role="status" aria-live="polite"></span>
+<script>
+const copyText = {js_payload};
+const button = document.getElementById("copy-case-study");
+const status = document.getElementById("copy-status");
+button.addEventListener("click", async () => {{
+  try {{
+    if (navigator.clipboard && window.isSecureContext) {{
+      await navigator.clipboard.writeText(copyText);
+    }} else {{
+      const area = document.createElement("textarea");
+      area.value = copyText;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      if (!copied) throw new Error("Clipboard unavailable");
+    }}
+    status.textContent = "Copied";
+  }} catch (error) {{
+    status.textContent = "Copy was blocked by the browser. Select and copy the text from the page.";
+  }}
+}});
+</script></body></html>"""
+    st.components.v1.html(copy_html, height=52, scrolling=False)
+    summary_table = f"<table class='case-study-summary'><tbody>{summary_rows}</tbody></table>"
+    doc_html = (
+        "<div class='case-study-shell'><main class='case-study-page'>"
+        "<div class='case-study-kicker'>DPIA practice case</div>"
+        "<h1 class='case-study-title'>Data Privacy Impact Assessment</h1>"
+        "<p class='case-study-copy'>Practice case study</p>"
+        "<p class='case-study-copy'>Copy this structured sample into the DPIA form as a learning aid. "
+        "It is not legal advice, an NDPC determination, or an official filing.</p>"
+        "<h2>Scenario overview</h2>"
+        f"<p class='case-study-overview'>{escape(str(case['overview']))}</p>"
+        "<h2>Configuration summary</h2>"
+        f"{summary_table}"
+        "<p class='case-study-note'>Suggested choices are provisional practice prompts only. "
+        "They do not establish a lawful basis, adequacy decision, risk rating, or final DPIA decision.</p>"
+        f"{''.join(sections_html)}"
+        "</main></div>"
+    )
+    st.markdown(doc_html, unsafe_allow_html=True)
 
 def _reset_case_setup_choices() -> None:
     """Clear sector-specific choices if the user changes the sector."""
@@ -1354,36 +1469,6 @@ if st.query_params.get("blank") == "1":
 if not st.session_state.get("case_study_setup_complete"):
     _render_case_study_setup()
     st.stop()
-
-if st.session_state.get("case_study_generated_token"):
-    _case_study_link(
-        st.session_state["case_study_generated_token"],
-        auto_open=st.session_state.pop("case_study_auto_open", False),
-    )
-
-
-with st.expander("Save or restore session answers", expanded=False):
-    st.caption(
-        "Answers stay in the active app session. Download a recovery file before leaving; "
-        "after a full refresh or expired session, upload it here to restore your answers."
-    )
-    st.download_button(
-        "Download session recovery file",
-        data=_session_backup_bytes(st.session_state),
-        file_name="DPIA_session_recovery.json",
-        mime="application/json",
-        use_container_width=True,
-    )
-    with st.form("session_recovery_form", clear_on_submit=True):
-        recovery_file = st.file_uploader("Upload a previously downloaded recovery file", type=["json"])
-        restore_clicked = st.form_submit_button("Restore session answers")
-    if restore_clicked:
-        restored, restore_message = _restore_session_backup(recovery_file)
-        if restored:
-            st.success(restore_message)
-            st.rerun()
-        else:
-            st.error(restore_message)
 
 
 with st.sidebar:
@@ -1803,6 +1888,40 @@ text_row(
     "Review frequency reasons",
     height=130,
 )
+
+# Keep session recovery and the generated case-study link below the final review section.
+st.markdown('<div class="export-panel"><strong>Session and case-study actions</strong><br>Save your session, restore a saved session, or open the generated practice case.</div>', unsafe_allow_html=True)
+if st.session_state.get("case_study_generated_token"):
+    _case_study_link(
+        st.session_state["case_study_generated_token"],
+        auto_open=st.session_state.pop("case_study_auto_open", False),
+    )
+with st.expander("Save or restore session answers", expanded=False):
+    st.caption(
+        "Answers stay in the active app session. Download a recovery file before leaving; "
+        "after a full refresh or expired session, upload it here to restore your answers."
+    )
+    recovery_col, restore_col = st.columns(2, gap="small")
+    with recovery_col:
+        st.download_button(
+            "Download recovery file",
+            data=_session_backup_bytes(st.session_state),
+            file_name="DPIA_session_recovery.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+    with restore_col:
+        with st.form("session_recovery_form", clear_on_submit=True):
+            recovery_file = st.file_uploader("Upload recovery file", type=["json"])
+            restore_clicked = st.form_submit_button("Restore answers", use_container_width=True)
+        if restore_clicked:
+            restored, restore_message = _restore_session_backup(recovery_file)
+            if restored:
+                st.success(restore_message)
+                st.rerun()
+            else:
+                st.error(restore_message)
+
 
 st.markdown(
     '<div class="export-panel"><strong>Document outputs</strong><br>'
