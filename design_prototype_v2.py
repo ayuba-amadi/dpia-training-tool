@@ -463,7 +463,7 @@ st.markdown(
             padding-top: 4.5rem !important;
         }
         section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-            padding-top: 4.5rem !important;
+            padding-top: 2rem !important;
         }
         main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
             flex-direction: row !important;
