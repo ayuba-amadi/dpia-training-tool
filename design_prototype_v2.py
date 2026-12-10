@@ -68,6 +68,8 @@ st.markdown(
     .case-study-title { margin: .15rem auto .35rem !important; text-align: center !important; color: #5b3f8c !important; line-height: 1.2 !important; }
     .case-study-copy { color: var(--muted); line-height: 1.45; text-align: center; max-width: 54rem; margin: 0 auto .9rem; }
     div[data-testid="stDialog"] h2, div[role="dialog"] h2 { text-align: center !important; color: #5b3f8c !important; }
+    div[data-testid="stDialog"] { align-items: center !important; }
+    div[data-testid="stDialog"] section[role="dialog"] { max-height: 90vh !important; overflow-y: auto !important; }
     div[data-testid="stDialog"] [data-testid="stVerticalBlockBorderWrapper"] { border: 0 !important; box-shadow: none !important; }
     div[data-testid="stDialog"] button[kind="primary"], div[role="dialog"] button[kind="primary"] { background: #006b4f !important; border-color: #006b4f !important; }
     .case-study-link { display: inline-block; margin: .5rem 0 1rem; padding: .6rem .9rem; border: 1px solid #5b3f8c; border-radius: .35rem; color: #4b2f73 !important; background: #f4effa; font-weight: 700; text-decoration: none !important; }
@@ -1226,7 +1228,7 @@ def _render_case_study_setup() -> None:
         st.info(
             "Answers stay in the active app session. A brief connection interruption may reconnect, "
             "but a full page refresh or expired session can clear answers and show this setup again. "
-            "Download a report before leaving if you need to keep your work."
+            "After opening the form, use “Save or restore session answers” to download or restore a recovery file."
         )
         if st.button("Open blank DPIA", type="primary", use_container_width=True):
             st.session_state["case_study_setup_complete"] = True
