@@ -1311,8 +1311,8 @@ def _render_case_study_answers(config: dict[str, Any]) -> None:
     copy_text = _case_study_plain_text(case)
     copy_map["copy-all"] = copy_text
     payload = json.dumps(copy_map, ensure_ascii=False).replace("</", "<\\/")
-    field_count = sum(len(section["fields"]) for section in case["sections"])
-    component_height = max(2400, min(60000, int(1300 + len(copy_text) * 0.48 + field_count * 120 + len(case["sections"]) * 100)))
+    # Start with a moderate iframe height; the embedded document reports its measured content height below.
+    component_height = 1000
     doc_html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -1380,6 +1380,14 @@ document.addEventListener('click',async(event)=>{{
   try{{await copyValue(copyMap[id]||'');if(status)status.textContent='Copied';}}
   catch(error){{if(status)status.textContent='Copy blocked; select the text and copy it manually.';}}
 }});
+function reportFrameHeight(){{
+  const page=document.querySelector('.case-study-page');if(!page)return;
+  const height=Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,page.getBoundingClientRect().bottom+window.scrollY+24));
+  window.parent.postMessage({{isStreamlitMessage:true,type:'streamlit:setFrameHeight',height}},'*');
+}}
+window.addEventListener('load',reportFrameHeight);
+if(window.ResizeObserver){{new ResizeObserver(reportFrameHeight).observe(document.querySelector('.case-study-page'));}}
+requestAnimationFrame(()=>requestAnimationFrame(reportFrameHeight));
 </script></body></html>"""
     st.components.v1.html(doc_html, height=component_height, scrolling=False)
 
@@ -1959,37 +1967,6 @@ text_row(
 
 
 
-# Place recovery and case-study controls directly after Section 10A and before the separate document-output area.
-st.markdown('<div class="export-panel"><strong>Session and case-study actions</strong><br>Save your session, restore a saved session, or open the generated practice case.</div>', unsafe_allow_html=True)
-if st.session_state.get("case_study_generated_token"):
-    _case_study_link(
-        st.session_state["case_study_generated_token"],
-        auto_open=st.session_state.pop("case_study_auto_open", False),
-    )
-with st.expander("Save or restore session answers", expanded=False):
-    st.caption(
-        "Answers stay in the active app session. Download a recovery file before leaving; "
-        "after a full refresh or expired session, upload it here to restore your answers."
-    )
-    st.download_button(
-        "Download recovery file",
-        data=_session_backup_bytes(st.session_state),
-        file_name="DPIA_session_recovery.json",
-        mime="application/json",
-        use_container_width=True,
-    )
-    with st.form("session_recovery_form", clear_on_submit=True):
-        recovery_file = st.file_uploader("Upload recovery file", type=["json"])
-        restore_clicked = st.form_submit_button("Restore answers", use_container_width=True)
-    if restore_clicked:
-        restored, restore_message = _restore_session_backup(recovery_file)
-        if restored:
-            st.success(restore_message)
-            st.rerun()
-        else:
-            st.error(restore_message)
-
-
 st.markdown(
     '<div class="export-panel"><strong>Document outputs</strong><br>'
     'The blank templates and completed reports use the current session answers. No answers are saved outside this session.</div>',
@@ -2016,3 +1993,33 @@ with output_col2:
         st.download_button("Generate completed Word report", st.session_state["schedule4_outputs"]["completed_docx"], "Data_Privacy_Impact_Assessment.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", use_container_width=True)
     if st.session_state["schedule4_outputs"].get("completed_pdf"):
         st.download_button("Generate completed PDF report", st.session_state["schedule4_outputs"]["completed_pdf"], "Data_Privacy_Impact_Assessment.pdf", "application/pdf", use_container_width=True)
+
+
+# Keep session tools at the very end of the main DPIA page, separate from report preparation and downloads.
+with st.expander("Session and case-study actions", expanded=False):
+    st.caption(
+        "Save or restore this session, or open the generated practice case. "
+        "Session answers remain in this browser session unless you download a recovery file."
+    )
+    if st.session_state.get("case_study_generated_token"):
+        _case_study_link(
+            st.session_state["case_study_generated_token"],
+            auto_open=st.session_state.pop("case_study_auto_open", False),
+        )
+    st.download_button(
+        "Download session recovery file",
+        data=_session_backup_bytes(st.session_state),
+        file_name="DPIA_session_recovery.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+    with st.form("session_recovery_form", clear_on_submit=True):
+        recovery_file = st.file_uploader("Upload a recovery file", type=["json"])
+        restore_clicked = st.form_submit_button("Restore session answers", use_container_width=True)
+    if restore_clicked:
+        restored, restore_message = _restore_session_backup(recovery_file)
+        if restored:
+            st.success(restore_message)
+            st.rerun()
+        else:
+            st.error(restore_message)
