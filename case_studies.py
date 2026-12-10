@@ -1,4 +1,4 @@
-"""Deterministic, fictional DPIA practice case studies.
+"""Deterministic, practice DPIA practice case studies.
 
 The generator deliberately keeps configuration and generated answers in the
 active Streamlit session or in an encoded scenario-only URL token. It never
@@ -14,8 +14,8 @@ from typing import Any
 
 SECTOR_TEMPLATES: dict[str, dict[str, Any]] = {
     "Healthcare": {
-        "organisation_types": ["Fictional hospital", "Fictional clinic", "Fictional diagnostic provider"],
-        "organisation": "Harbourview General Hospital",
+        "organisation_types": ["hospital", "clinic", "diagnostic provider"],
+        "organisation": "Regional Hospital",
         "context": "patient registration, appointments, clinical records, diagnostics, referrals, billing, and care operations",
         "subjects": "Patients, prospective patients, caregivers, clinicians, other staff, students, and referral partners",
         "data": "Identity and contact details, appointment and referral details, clinical records, diagnostic results, billing information, staff records, and caregiver contact details",
@@ -23,8 +23,8 @@ SECTOR_TEMPLATES: dict[str, dict[str, Any]] = {
         "risks": "Unauthorised access to clinical records, mistaken patient matching, disclosure to the wrong referral party, staff over-access, ransomware, and distress or discrimination from inaccurate records",
     },
     "Industrial and oil/gas": {
-        "organisation_types": ["Fictional industrial operator", "Fictional oil-and-gas operator", "Fictional energy services contractor"],
-        "organisation": "Northstar Delta Energy Services",
+        "organisation_types": ["industrial operator", "oil-and-gas operator", "energy services contractor"],
+        "organisation": "Energy Services Operator",
         "context": "worker and contractor records, site access, safety incidents, training, vehicles, location information, and operational records",
         "subjects": "Employees, contractors, visitors, drivers, site supervisors, emergency contacts, and nearby affected communities where relevant",
         "data": "Identity and contact details, employment and contractor records, access credentials, training records, safety incidents, vehicle and location data, and limited occupational-health information",
@@ -32,8 +32,8 @@ SECTOR_TEMPLATES: dict[str, dict[str, Any]] = {
         "risks": "Excessive worker monitoring, inaccurate safety flags, unauthorised site access, exposure of health information, location misuse, retaliation concerns, and operational disruption after a cyber incident",
     },
     "Banking": {
-        "organisation_types": ["Fictional retail bank", "Fictional digital bank", "Fictional financial-services provider"],
-        "organisation": "Cedarline Community Bank",
+        "organisation_types": ["retail bank", "digital bank", "financial-services provider"],
+        "organisation": "Community Bank",
         "context": "account onboarding, identity verification, transactions, fraud monitoring, customer support, and credit or eligibility decisions",
         "subjects": "Customers, applicants, authorised representatives, beneficiaries, guarantors, agents, staff, and fraud-reporting contacts",
         "data": "Identity and contact details, identity-verification evidence, account and transaction data, financial information, support records, device and fraud signals, and eligibility information",
@@ -41,6 +41,50 @@ SECTOR_TEMPLATES: dict[str, dict[str, Any]] = {
         "risks": "Account takeover, payment fraud, mistaken identity matching, unfair or opaque eligibility decisions, insider access, disclosure of financial information, and service denial caused by inaccurate signals",
     },
 }
+
+
+
+# Guided setup choices: configuration is selection-only, with no free-text fields.
+_SETUP_COMMON = {
+    "locations": ["Nigeria only (confirm provider locations)", "Nigeria and external service-provider locations", "External location not yet established"],
+    "transfer_countries": ["No country identified", "United Kingdom", "United States", "European Economic Area", "South Africa", "Ghana", "Other or not yet established"],
+    "safeguards": ["Role-based access", "Multi-factor authentication", "Encryption", "Access logging and review", "Backups and recovery", "Staff privacy/security training", "Processor oversight", "Incident response", "Human review of material decisions", "Not yet established"],
+}
+SETUP_OPTIONS: dict[str, dict[str, list[str]]] = {
+    "Healthcare": {
+        "purposes": ["Coordinate registration, appointments, referrals, and care", "Maintain clinical records and support diagnosis/treatment", "Provide telehealth and follow-up care", "Coordinate laboratory and diagnostic services", "Manage billing, insurance claims, and payments"],
+        "data_subjects": ["Current patients", "Prospective patients", "Former patients", "Caregivers or next of kin", "Clinicians and other staff", "Students or trainees", "Referral partners"],
+        "data_categories": ["Identity and contact", "Health and clinical records", "Diagnostic results", "Appointment/referral details", "Billing and payment", "Insurance or benefit", "Staff/employment", "Telehealth/device", "Access logs", "Biometric identifiers (if used)"],
+        "data_sources": ["Patients", "Caregivers", "Clinicians", "Referral partners", "Laboratory systems", "Electronic health-record systems", "Payment/insurance providers", "Staff HR systems", "Telehealth devices"],
+        "third_parties": ["No third-party processor identified", "Cloud host", "Electronic health-record provider", "Laboratory provider", "Telehealth provider", "Payment processor", "Insurance provider", "Support provider", "Not yet established"],
+        "retention": ["Documented clinical-record schedule", "Defined period; evidence unavailable", "Until care or related obligations end", "No schedule confirmed", "Not yet established"],
+        "consultation": ["Patients/representatives", "Clinicians", "Caregivers", "Privacy staff", "Security staff", "Service providers", "No consultation completed", "Not yet established"],
+        "uncertainties": ["Lawful-basis evidence", "Data-field necessity", "Retention/deletion", "Provider access/location", "Patient notice/rights", "Patient matching/correction", "Transfer mechanism", "Not yet assessed", "No gaps recorded (verify)"],
+    },
+    "Industrial and oil/gas": {
+        "purposes": ["Manage worker and contractor site access", "Record safety training, permits, and competency", "Investigate incidents and coordinate emergency response", "Monitor fleet safety and operational location", "Coordinate contractor onboarding and site operations"],
+        "data_subjects": ["Employees", "Contractors", "Site visitors", "Drivers/fleet operators", "Site supervisors", "Emergency contacts", "Nearby community members (if in scope)"],
+        "data_categories": ["Identity/contact", "Employment/contractor", "Site-access credentials", "Training/competency", "Safety incidents/permits", "Vehicle/location", "Occupational health (if used)", "Biometric identifiers (if used)", "Access logs", "Emergency contacts"],
+        "data_sources": ["Workers/contractors", "Site managers", "Access-control systems", "Training providers", "Vehicle telematics", "Incident reports", "Occupational-health provider", "Emergency-response records"],
+        "third_parties": ["No third-party processor identified", "Cloud host", "Access-control provider", "Fleet/telematics provider", "Occupational-health provider", "Contractor-management provider", "Training provider", "Maintenance provider", "Not yet established"],
+        "retention": ["Documented employment/safety schedule", "Defined period; evidence unavailable", "Operational or contract lifecycle", "No schedule confirmed", "Not yet established"],
+        "consultation": ["Employees", "Contractors", "Worker/union representatives", "Safety staff", "Privacy staff", "Security staff", "Service providers", "No consultation completed", "Not yet established"],
+        "uncertainties": ["Lawful-basis evidence", "Need for monitoring/location", "Occupational-health scope", "Retention/deletion", "Worker notice/challenge", "Accuracy of safety flags", "Provider access/location", "Transfer mechanism", "Not yet assessed", "No gaps recorded (verify)"],
+    },
+    "Banking": {
+        "purposes": ["Open/administer customer accounts", "Verify identity and manage onboarding", "Process payments and reconcile transactions", "Detect/investigate suspected fraud", "Assess credit or service eligibility", "Provide customer support and manage complaints"],
+        "data_subjects": ["Current customers", "Applicants", "Authorised representatives", "Beneficiaries", "Guarantors", "Agents/merchants", "Employees", "Fraud-reporting contacts"],
+        "data_categories": ["Identity/contact", "Identity-verification evidence", "Account/transaction", "Financial information", "Device/fraud signals", "Credit/eligibility", "Customer-support records", "Employment records", "Biometric identifiers (if used)", "Access logs"],
+        "data_sources": ["Customers/applicants", "Identity-verification provider", "Payment networks", "Account/transaction systems", "Customer support", "Credit-reference source", "Fraud-monitoring provider", "Agents/merchants", "Staff HR systems"],
+        "third_parties": ["No third-party processor identified", "Cloud host", "Identity-verification provider", "Payment processor/network", "Credit-reference provider", "Fraud-monitoring provider", "Customer-support provider", "Agent/merchant platform", "Not yet established"],
+        "retention": ["Documented account/transaction schedule", "Defined period; evidence unavailable", "While account/related obligations remain active", "No schedule confirmed", "Not yet established"],
+        "consultation": ["Customers/representatives", "Applicants", "Agents/merchants", "Customer-support staff", "Privacy staff", "Security staff", "Service providers", "No consultation completed", "Not yet established"],
+        "uncertainties": ["Lawful-basis evidence", "Data-field necessity", "Retention/deletion", "Identity-match accuracy", "Model logic", "Human review/challenge", "Provider access/location", "Transfer mechanism", "Not yet assessed", "No gaps recorded (verify)"],
+    },
+}
+for _sector_config in SETUP_OPTIONS.values():
+    _sector_config.update(_SETUP_COMMON)
+del _SETUP_COMMON, _sector_config
 
 
 SECTION_TITLES = [
@@ -182,7 +226,7 @@ def _choice(choice: str, rationale: str) -> tuple[str, str]:
 def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
     config = normalise_config(config)
     template = SECTOR_TEMPLATES[config["sector"]]
-    org = _value(config, "organisation_type", "the fictional organisation type")
+    org = _value(config, "organisation_type", "the practice organisation type")
     purpose = _value(config, "purpose", "the main processing purpose")
     mode = _value(config, "processing_mode", "the processing mode")
     subjects = _value(config, "data_subjects", "the data subjects")
@@ -208,12 +252,12 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
     risk_note = "Provisional training hypothesis only; confirm against evidence and the completed assessment."
 
     overview = (
-        f"Fictional training example — {org} in the {config['sector']} sector. "
+        f"training example — {org} in the {config['sector']} sector. "
         f"The organisation is practising a DPIA for {purpose}. The sector template covers {template['context']}. "
         "No real organisation, person, or personal-data record is used."
     )
     summary = {
-        "Sector": config["sector"], "Fictional organisation type": org, "Purpose": purpose,
+        "Sector": config["sector"], "organisation type": org, "Purpose": purpose,
         "Processing mode": mode, "Data subjects": subjects, "Data categories": categories,
         "Sensitive data": sensitive, "Financial data": financial, "Identity data": identity,
         "Approximate people affected": affected, "Data sources": sources, "Profiling / automated decisions": profiling,
@@ -228,7 +272,7 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
         suggested = ""
         rationale = ""
         if key == "01.01":
-            text = f"{org} is a fictional {config['sector'].lower()} organisation practising a DPIA for {purpose}. It processes {categories} about {subjects}, using {sources}. The practice case covers {template['context']} and is not an official filing."
+            text = f"{org} is a practice {config['sector'].lower()} organisation practising a DPIA for {purpose}. It processes {categories} about {subjects}, using {sources}. The practice case covers {template['context']} and is not an official filing."
         elif key == "02.01":
             suggested, rationale = _choice(mode, "This mirrors the configured practice setting; verify the actual workflow and any manual fallback.")
             text = f"Suggested response: {mode}. Confirm which steps are automated, manual, or both from process documentation."
@@ -256,7 +300,7 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
         elif key == "02.10":
             text = affected
         elif key == "02.11":
-            text = "Unknown / needs evidence: no comparable situation has been supplied; do not substitute this fictional example for evidence."
+            text = "Unknown / needs evidence: no comparable situation has been supplied; do not substitute this practice case for evidence."
         elif key.endswith(".ASSESSMENT"):
             text = "Training note: information is partial until the configuration is evidenced and reviewed. Record what is known, what is missing, and why the gap matters; no overall legal conclusion is generated."
         elif key.endswith(".RATIO"):
