@@ -389,7 +389,7 @@ st.markdown(
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        padding-top: 1rem !important;
+        padding-top: .5rem !important;
         transform: none !important;
     }
     section[data-testid="stSidebar"] .block-container {
@@ -463,7 +463,7 @@ st.markdown(
             padding-top: 4.5rem !important;
         }
         section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-            padding-top: 1rem !important;
+            padding-top: .5rem !important;
         }
         main[data-testid="stMain"] div[data-testid="stHorizontalBlock"] {
             flex-direction: row !important;
