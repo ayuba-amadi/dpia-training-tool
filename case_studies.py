@@ -1,4 +1,4 @@
-"""Deterministic, practice DPIA practice case studies.
+"""Deterministic DPIA practice case studies.
 
 The generator deliberately keeps configuration and generated answers in the
 active Streamlit session or in an encoded scenario-only URL token. It never
@@ -246,18 +246,23 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
     identity = _value(config, "identity_data", "whether identity data is involved")
     profiling = _value(config, "profiling", "profiling or automated decision-making")
     human_review = _value(config, "human_review", "human review of decisions")
-    has_processors = bool(str(config.get("third_parties") or "").strip())
+    selected_processors = config.get("third_parties")
+    if isinstance(selected_processors, list):
+        has_processors = bool(selected_processors) and "No third-party processor identified" not in selected_processors and "Not yet established" not in selected_processors
+        processor_choice = "Yes" if has_processors else ("No" if "No third-party processor identified" in selected_processors else "Unknown")
+    else:
+        has_processors = bool(str(selected_processors or "").strip())
+        processor_choice = "Yes" if has_processors else "Unknown"
     risk_choice = "SIGNIFICANT OR MODERATE" if any(value.lower() == "yes" for value in (sensitive, financial, identity)) else "POSSIBLE"
     harm_choice = "SIGNIFICANT OR MODERATE" if any(value.lower() == "yes" for value in (sensitive, financial, identity)) else "MARGINAL OR LOW"
     risk_note = "Provisional training hypothesis only; confirm against evidence and the completed assessment."
 
     overview = (
-        f"training example — {org} in the {config['sector']} sector. "
-        f"The organisation is practising a DPIA for {purpose}. The sector template covers {template['context']}. "
-        "No real organisation, person, or personal-data record is used."
+        f"Practice case — {org} in the {config['sector']} sector. "
+        f"The assessment considers {purpose}. The sector template covers {template['context']}."
     )
     summary = {
-        "Sector": config["sector"], "organisation type": org, "Purpose": purpose,
+        "Sector": config["sector"], "Organisation type": org, "Purpose": purpose,
         "Processing mode": mode, "Data subjects": subjects, "Data categories": categories,
         "Sensitive data": sensitive, "Financial data": financial, "Identity data": identity,
         "Approximate people affected": affected, "Data sources": sources, "Profiling / automated decisions": profiling,
@@ -272,7 +277,7 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
         suggested = ""
         rationale = ""
         if key == "01.01":
-            text = f"{org} is a practice {config['sector'].lower()} organisation practising a DPIA for {purpose}. It processes {categories} about {subjects}, using {sources}. The practice case covers {template['context']} and is not an official filing."
+            text = f"{org} operates in the {config['sector'].lower()} sector and is assessing {purpose}. It processes {categories} about {subjects}, using {sources}. The case covers {template['context']}."
         elif key == "02.01":
             suggested, rationale = _choice(mode, "This mirrors the configured practice setting; verify the actual workflow and any manual fallback.")
             text = f"Suggested response: {mode}. Confirm which steps are automated, manual, or both from process documentation."
@@ -286,7 +291,7 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
         elif key == "02.04.details":
             text = "Unknown / needs evidence: confirm permitted purposes, access roles, secondary-use controls, and how scope exceptions are detected."
         elif key == "02.05":
-            suggested, rationale = _choice("Yes" if has_processors else "Unknown", "A processor list was supplied only if the configuration contains one; otherwise the existence and role of vendors still need confirmation.")
+            suggested, rationale = _choice(processor_choice, "This follows the selected processor options; verify contractual roles and actual access before relying on it.")
             text = f"Third-party processor information: {third_parties}."
         elif key == "02.05.details":
             text = third_parties
@@ -300,7 +305,7 @@ def generate_case_study(config: dict[str, Any]) -> dict[str, Any]:
         elif key == "02.10":
             text = affected
         elif key == "02.11":
-            text = "Unknown / needs evidence: no comparable situation has been supplied; do not substitute this practice case for evidence."
+            text = "Unknown / needs evidence: no comparable situation has been supplied; gather relevant records before answering."
         elif key.endswith(".ASSESSMENT"):
             text = "Training note: information is partial until the configuration is evidenced and reviewed. Record what is known, what is missing, and why the gap matters; no overall legal conclusion is generated."
         elif key.endswith(".RATIO"):
